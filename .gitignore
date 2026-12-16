@@ -1,0 +1,6 @@
+*.zip
+/Bastet-Homes-*/
+__pycache__/
+*.py[cod]
+.env
+.venv/

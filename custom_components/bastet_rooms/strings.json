@@ -1,0 +1,113 @@
+{
+  "title": "Bastet Homes",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bastet Homes",
+        "description": "Enable the sidebar panel. You can create your first room later."
+      },
+      "room": {
+        "title": "Create a room",
+        "description": "Choose an existing area or leave it blank to create one. Floor and icon apply to new areas. Map sensors later under Configure.",
+        "data": {
+          "name": "Room name",
+          "room_type": "Room type",
+          "area": "Existing area",
+          "floor": "Floor",
+          "icon": "Icon"
+        }
+      }
+    },
+    "error": {
+      "invalid_room": "Check the name and area.",
+      "select_area": "Select the existing area with this name.",
+      "floor": "Choose a valid floor for a new area only."
+    },
+    "abort": {
+      "already_configured": "Already set up. Open Bastet Homes in the sidebar."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "property": "Property"
+        }
+      },
+      "source": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · {value} · {status}\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Choose a compatible external entity."
+    },
+    "abort": {
+      "open_panel": "Open Bastet Homes in the sidebar."
+    }
+  },
+  "selector": {
+    "property": {
+      "options": {
+        "temperature": "Temperature",
+        "humidity": "Humidity",
+        "illuminance": "Illuminance",
+        "co2": "CO₂",
+        "presence": "Presence",
+        "motion": "Motion",
+        "occupancy": "Occupancy",
+        "window": "Window",
+        "door": "Door",
+        "power": "Power"
+      }
+    },
+    "room_type": {
+      "options": {
+        "living_room": "Living room",
+        "bedroom": "Bedroom",
+        "kitchen": "Kitchen",
+        "bathroom": "Bathroom",
+        "office": "Office",
+        "garage": "Garage"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "illuminance": {
+        "name": "Illuminance"
+      },
+      "co2": {
+        "name": "CO₂"
+      },
+      "power": {
+        "name": "Power"
+      }
+    },
+    "binary_sensor": {
+      "presence": {
+        "name": "Presence"
+      },
+      "motion": {
+        "name": "Motion"
+      },
+      "occupancy": {
+        "name": "Occupancy"
+      },
+      "window": {
+        "name": "Window"
+      },
+      "door": {
+        "name": "Door"
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8">
+<bastet-homes-panel></bastet-homes-panel>
+<script src="../custom_components/bastet_rooms/panel.js"></script>
+<script>
+const panel=document.querySelector("bastet-homes-panel");
+const root=panel.shadowRoot;
+const data={rooms:[],excluded:[]};
+const states={"sensor.t":{entity_id:"sensor.t",attributes:{device_class:"temperature"}}};
+panel.hass={language:"pt",states,formatEntityState:s=>s.state,callWS:async msg=>{
+  if(msg.type.endsWith("/create")){
+    data.rooms.push({id:"1",name:msg.name,kind:msg.room_type,area:"s",properties:[
+      {key:"temperature",domain:"sensor",classes:["temperature"],entity:"sensor.room",source:""}]});
+    return "1";
+  }
+  if(msg.type.endsWith("/map")){
+    data.rooms[0].properties[0].source=msg.source;
+    states["sensor.room"]={entity_id:"sensor.room",attributes:{device_class:"temperature"},state:"22 °C"};
+    data.excluded=["sensor.room"];
+  }
+  return data;
+}};
+const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
+(async()=>{
+  await tick();
+  root.querySelector("#add").click();
+  const form=root.querySelector("form");
+  form.elements.room.value="Quarto S";
+  form.elements.kind.value="bedroom";
+  form.requestSubmit();
+  await tick();
+  const select=root.querySelector("select");
+  select.value="sensor.t";
+  select.dispatchEvent(new Event("change"));
+  await tick();
+  if(root.querySelector("h1").textContent==="Quarto S" &&
+     root.querySelector("output").textContent==="22 °C") document.title="PASS";
+})();
+</script>

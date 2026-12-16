@@ -1,0 +1,113 @@
+{
+  "title": "Bastet Homes",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bastet Homes",
+        "description": "Ative o painel na barra lateral. Pode criar a primeira divisão mais tarde."
+      },
+      "room": {
+        "title": "Criar divisão",
+        "description": "Escolha uma área existente ou deixe em branco para criar uma. O piso e o ícone aplicam-se a novas áreas. Associe sensores mais tarde em Configurar.",
+        "data": {
+          "name": "Nome da divisão",
+          "room_type": "Tipo de divisão",
+          "area": "Área existente",
+          "floor": "Piso",
+          "icon": "Ícone"
+        }
+      }
+    },
+    "error": {
+      "invalid_room": "Verifique o nome e a área.",
+      "select_area": "Selecione a área existente com este nome.",
+      "floor": "Escolha um piso válido apenas para uma área nova."
+    },
+    "abort": {
+      "already_configured": "Já configurado. Abra Bastet Homes na barra lateral."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "property": "Propriedade"
+        }
+      },
+      "source": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · {value} · {status}\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Escolha uma entidade externa compatível."
+    },
+    "abort": {
+      "open_panel": "Abra Bastet Homes na barra lateral."
+    }
+  },
+  "selector": {
+    "property": {
+      "options": {
+        "temperature": "Temperatura",
+        "humidity": "Humidade",
+        "illuminance": "Iluminância",
+        "co2": "CO₂",
+        "presence": "Presença",
+        "motion": "Movimento",
+        "occupancy": "Ocupação",
+        "window": "Janela",
+        "door": "Porta",
+        "power": "Potência"
+      }
+    },
+    "room_type": {
+      "options": {
+        "living_room": "Sala",
+        "bedroom": "Quarto",
+        "kitchen": "Cozinha",
+        "bathroom": "Casa de banho",
+        "office": "Escritório",
+        "garage": "Garagem"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperatura"
+      },
+      "humidity": {
+        "name": "Humidade"
+      },
+      "illuminance": {
+        "name": "Iluminância"
+      },
+      "co2": {
+        "name": "CO₂"
+      },
+      "power": {
+        "name": "Potência"
+      }
+    },
+    "binary_sensor": {
+      "presence": {
+        "name": "Presença"
+      },
+      "motion": {
+        "name": "Movimento"
+      },
+      "occupancy": {
+        "name": "Ocupação"
+      },
+      "window": {
+        "name": "Janela"
+      },
+      "door": {
+        "name": "Porta"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "domain": "bastet_rooms",
+  "name": "Bastet Homes",
+  "dependencies": ["frontend", "websocket_api"],
+  "codeowners": ["@Tjda"],
+  "config_flow": true,
+  "documentation": "https://github.com/Tjda/bastet-ha",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Tjda/bastet-ha/issues",
+  "version": "0.2.0"
+}
