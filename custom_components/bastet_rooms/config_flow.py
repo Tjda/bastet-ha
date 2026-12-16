@@ -111,10 +111,25 @@ class MappingFlow(config_entries.OptionsFlowWithReload):
         field = vol.Optional("source", description={"suggested_value": current[0]}
                              if current else {})
         value, status = resolve(self.hass, spec, current)
-        return self.async_show_form(step_id="source", errors=errors,
+        # HA translates the step in the requesting user's browser.
+        if isinstance(value, bool):
+            if self.key in ("door", "window"):
+                status = "open" if value else "closed"
+            else:
+                status = "on" if value else "off"
+        return self.async_show_form(step_id=f"source_{status}", errors=errors,
             data_schema=vol.Schema({field: selector}), description_placeholders={
                 "current": current[0] if current else "—",
-                "status": status,
-                "value": "—" if value is None else f"{value} {spec.unit or ''}",
                 "nearby": ", ".join(nearby) or "—",
+                **({"value": f"{value} {spec.unit}"} if status == "available" else {}),
             })
+
+    async_step_source_available = async_step_source
+    async_step_source_unconfigured = async_step_source
+    async_step_source_unknown = async_step_source
+    async_step_source_unavailable = async_step_source
+    async_step_source_degraded = async_step_source
+    async_step_source_on = async_step_source
+    async_step_source_off = async_step_source
+    async_step_source_open = async_step_source
+    async_step_source_closed = async_step_source

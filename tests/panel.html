@@ -5,8 +5,14 @@
 const panel=document.querySelector("bastet-homes-panel");
 const root=panel.shadowRoot;
 const data={rooms:[],excluded:[]};
-const states={"sensor.t":{entity_id:"sensor.t",attributes:{device_class:"temperature"}}};
-panel.hass={language:"pt",states,formatEntityState:s=>s.state,callWS:async msg=>{
+const states={};
+for(const [id,name] of [["sensor.t","Temperatura Escritório"],["sensor.t2","Temperatura Sala"],["sensor.other","Sonda"],["sensor.h","Humidade"]]){
+  states[id]={entity_id:id,attributes:{device_class:id==="sensor.h"?"humidity":"temperature",friendly_name:name}};
+}
+panel.hass={language:"pt",states,entities:{"sensor.t":{area_id:"s"}},
+areas:{s:{area_id:"s",name:"Quarto S",floor_id:"up"},a:{area_id:"a",name:"Sala",floor_id:"down"}},
+floors:{up:{floor_id:"up",name:"Piso 1",level:1},down:{floor_id:"down",name:"Piso 0",level:0}},
+formatEntityState:s=>s.state,callWS:async msg=>{
   if(msg.type.endsWith("/create")){
     data.rooms.push({id:"1",name:msg.name,kind:msg.room_type,area:"s",properties:[
       {key:"temperature",domain:"sensor",classes:["temperature"],entity:"sensor.room",source:""}]});
@@ -23,16 +29,65 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
 (async()=>{
   await tick();
   root.querySelector("#add").click();
-  const form=root.querySelector("form");
+  const check=(ok,name)=>{if(!ok) throw Error(name)};
+  const language=language=>{panel.hass={...panel.h,language}};
+  let form=root.querySelector("form");
   form.elements.room.value="Quarto S";
   form.elements.kind.value="bedroom";
+  language("en-US");
+  form=root.querySelector("form");
+  check(form.elements.room.value==="Quarto S" && form.elements.kind.value==="bedroom","preserve draft");
+  check(form.querySelector("button").textContent==="Create room","English form");
   form.requestSubmit();
   await tick();
-  const select=root.querySelector("select");
-  select.value="sensor.t";
-  select.dispatchEvent(new Event("change"));
+  check(root.querySelector("output").textContent==="Unassigned","English status");
+  language("pt-PT");
+  check(root.querySelector("output").textContent==="Por associar","Portuguese status");
+  const field=()=>root.querySelector('[role=combobox]');
+  const search=value=>{
+    field().value=value;
+    field().dispatchEvent(new Event("input"));
+    return [...root.querySelectorAll("[data-id]")].map(el=>el.dataset.id);
+  };
+  field().focus();
+  check(search("").join()==="sensor.t,sensor.other,sensor.t2","local first");
+  check(search("TEMP").length===2,"partial");
+  check(search("escritorio temp").join()==="sensor.t","accents and word order");
+  check(!search("missing").length,"no match");
+  check(root.querySelector("[role=status]").textContent==="Nenhum sensor encontrado","localized search");
+  check(search("sensor.t").join()==="sensor.t","exact ID");
+  field().dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}));
   await tick();
-  if(root.querySelector("h1").textContent==="Quarto S" &&
-     root.querySelector("output").textContent==="22 °C") document.title="PASS";
+  check(root.querySelector("output").textContent==="22 °C","mapped");
+  states["sensor.room"].attributes.source_status="degraded";
+  language("de");
+  check(root.querySelector("output").textContent==="Invalid reading","fallback");
+  language("pt");
+  check(root.querySelector("output").textContent==="Leitura inválida","invalid reading");
+  check(root.querySelector(".line small").textContent==="sensor.room","stable ID");
+  delete states["sensor.room"].attributes.source_status;
+  field().focus();
+  check(!search("sensor.room").length,"exclude Bastet");
+  field().blur();
+  check(field().value.includes("sensor.t"),"cancel");
+  field().focus();
+  search("sala");
+  root.querySelector("[data-id] small").click();
+  await tick();
+  check(data.rooms[0].properties[0].source==="sensor.t2","replace");
+  field().focus();
+  root.querySelector('[data-id=""]').click();
+  await tick();
+  check(!data.rooms[0].properties[0].source,"unlink");
+  data.rooms.push({id:"2",name:"Loft",area:"x",kind:"office",properties:[]},
+    {id:"3",name:"Sala",area:"a",kind:"living_room",properties:[]});
+  root.querySelector("#back").click();
+  await tick();
+  check([...root.querySelectorAll(".floor")].map(n=>n.textContent).join()==="Piso 0,Piso 1,Sem piso","floor order");
+  check([...root.querySelectorAll(".tile")].map(n=>n.dataset.room).join()==="3,1,2","grouping");
+  language("en");
+  check(root.querySelector("h1").textContent==="Rooms","English overview");
+  check(root.querySelector(".tile strong").textContent==="Sala","user area name");
+  document.title="PASS";
 })();
 </script>

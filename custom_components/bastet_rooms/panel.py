@@ -25,7 +25,7 @@ async def register(hass):
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.0", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.1", require_admin=True,
     )
 
 

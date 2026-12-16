@@ -49,6 +49,8 @@ async def main():
         flow = entries.options
         result = await flow.async_init(entry.entry_id)
         result = await flow.async_configure(result["flow_id"], {"property": key})
+        assert result["step_id"].startswith("source_")
+        assert "status" not in result["description_placeholders"]
         result = await flow.async_configure(result["flow_id"], {"source": source} if source else {})
         await hass.async_block_till_done()
         assert result["type"] == "create_entry", result

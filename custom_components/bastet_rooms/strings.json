@@ -24,7 +24,8 @@
       "floor": "Choose a valid floor for a new area only."
     },
     "abort": {
-      "already_configured": "Already set up. Open Bastet Homes in the sidebar."
+      "already_configured": "Already set up. Open Bastet Homes in the sidebar.",
+      "invalid_room": "Check the name and area."
     }
   },
   "options": {
@@ -34,8 +35,56 @@
           "property": "Property"
         }
       },
-      "source": {
-        "description": "In this room — {nearby}\n\nCurrent source — {current} · {value} · {status}\n\nClear the field and save to unlink.",
+      "source_unconfigured": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Unassigned\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_unknown": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Unknown\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_unavailable": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Unavailable\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_degraded": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Invalid reading\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_available": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Available · {value}\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_on": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · On\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_off": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Off\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_open": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Open\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_closed": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Closed\n\nClear the field and save to unlink.",
         "data": {
           "source": "Source"
         }

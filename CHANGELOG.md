@@ -1,3 +1,11 @@
+# 0.2.1
+The sidebar follows each user's Home Assistant language, with European
+Portuguese translations and English fallback. The options flow now displays
+localized source states instead of internal status codes.
+
+Rooms are grouped by Home Assistant floor, with unassigned rooms last.
+Search compatible sensors by name or entity ID. Select a result to save.
+
 # 0.2.0
 Bastet Homes adds a local admin sidebar, empty setup, native area creation,
 room cards and direct source selection. The domain remains bastet_rooms.

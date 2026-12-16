@@ -1,62 +1,101 @@
-# Bastet Homes · 0.2.0
+# Bastet Homes
 
-## Instalação e utilização
+Bastet Homes is a local Home Assistant integration that gives each room a stable set of sensors. You can set up your home before you own any devices, then connect physical sensors as you install them.
 
-Extraia o ZIP na pasta de configuração do Home Assistant. Confirme que existe
-`/config/custom_components/bastet_rooms/manifest.json`. Se já usa a versão
-anterior, atualize a mesma pasta e mantenha as entradas existentes. Reinicie.
-Em Definições → Dispositivos e serviços → Adicionar integração, escolha
-Bastet Homes e confirme uma vez. Abra Bastet Homes na barra lateral como
-administrador. Se necessário, atualize a página.
+Suppose your bedroom fan turns on when the temperature rises above 25 °C. Point the automation at `sensor.bastet_main_bedroom_temperature`. If the thermometer breaks, select its replacement in Bastet Homes. The automation and any dashboards using that room entity keep working without edits.
 
-Escolha Criar divisão, escreva Quarto S, selecione Quarto e confirme.
-Em alternativa, selecione uma área existente. A divisão abre com dez
-propriedades. Selecione sensores para guardar automaticamente. Para remover
-uma ligação, escolha Sem sensor. Utilize as entidades da divisão nas automações.
+## How it works
 
-## Manual installation
+The **Bastet Homes** sidebar starts empty on a fresh installation. When you create a room, Bastet creates a native Home Assistant area or links an existing one. It adds a virtual device to that area and creates ten entities. You choose which sensor supplies each reading.
 
-Extract the ZIP into the HA configuration directory. Keep the existing
-custom_components/bastet_rooms path and entries when upgrading. Restart HA.
-Under Settings → Devices & services → Add integration, activate Bastet Homes
-once. As an administrator, open Bastet Homes in the sidebar. Create a room
-or link an existing area. Choose providers in the room view. Changes save
-immediately. Choose No sensor to unlink. Removing the panel entry leaves
-rooms intact. Remove individual room entries in HA settings.
+| Room entity | Example source | What happens when you change the source |
+| --- | --- | --- |
+| `sensor.bastet_main_bedroom_temperature` | `sensor.bedside_temperature` | The same room entity starts reporting the new thermometer's readings. |
+| `binary_sensor.bastet_main_bedroom_window` | `binary_sensor.left_window_contact` | The room entity follows the newly selected contact sensor. |
 
-## Scope and limits
+Bastet listens for state changes and saves your choices in Home Assistant. It requires no YAML, external database, or cloud account for everyday operation.
 
-Living room, bedroom, kitchen, bathroom, office and garage share temperature,
-humidity, illuminance, CO₂, presence, motion, occupancy, window, door and power.
-All start unknown. One external source per property. Compatible sources require
-a matching device class. Temperature and power are converted to °C and W before
-HA display conversion. Other units must match exactly. Contact sensors may use
-opening, door or window. Occupancy accepts motion or presence as direct signals
-without inference. See [schema](custom_components/bastet_rooms/templates.py).
+The sidebar follows each user's Home Assistant language. Portuguese locales use European Portuguese. Other languages fall back to English. Changing the display language preserves room names, entity IDs, sensor mappings, and diagnostic codes.
 
-Inspect source_status in Developer Tools or download entry diagnostics.
-Unknown is distinct from off. Missing mapped entities are unavailable.
-Malformed readings are degraded and show unknown. Disabled properties appear
-in diagnostics. Mappings use entity IDs, so relink a renamed provider. Avoid
-external templates that depend on the room itself. Saving options reloads
-the room and can briefly interrupt states. Do not rely on these signals for
-safety-critical control.
+## Installation
 
-## Reproduce the integration test
+The project targets Home Assistant **2026.12.2**. You need an administrator account to use the sidebar.
 
-From the repository root in PowerShell with Docker Desktop running Linux containers:
+### Marketplace
+
+1. Open **Settings → Marketplace** and select **Add from link**.
+2. Enter `https://github.com/Tjda/bastet-ha`. Connect GitHub if prompted.
+3. Choose **Integration** if asked for the repository type.
+4. Install **Bastet Homes** and restart Home Assistant.
+
+Future releases appear under **Settings → Updates**. Restart Home Assistant after installing an update. See the [Home Assistant Marketplace guide](https://www.home-assistant.io/integrations/marketplace/) for details.
+
+### Manual installation
+
+1. Download **Source code (zip)** from the [latest release](https://github.com/Tjda/bastet-ha/releases/latest) and extract it.
+2. Inside the extracted repository, copy only `custom_components/bastet_rooms` into the `custom_components` folder in your Home Assistant configuration directory. Create that parent folder if needed.
+3. Check that `/config/custom_components/bastet_rooms/manifest.json` exists. On Home Assistant Container, use the host directory mounted at `/config`.
+4. Restart Home Assistant.
+
+The internal domain is still `bastet_rooms`. If you are upgrading from Bastet Rooms, keep that folder name and your existing configuration entries.
+
+## Create your first room
+
+1. Go to **Settings → Devices & services → Add integration**. Search for **Bastet Homes** and confirm once to enable the sidebar.
+2. Open **Bastet Homes → Create room**. If the sidebar item is missing, refresh the page.
+3. Enter **Main Bedroom**, choose **Bedroom**, and optionally select a floor. If the area already exists, select it from the area list.
+4. Select **Create room**. You can leave every property unassigned.
+5. Under **Temperature**, type part of a thermometer's name or entity ID. Compatible sensors in the same area appear first. Select a result to save, or press Enter when only one match remains.
+6. Open **Developer Tools → States** and search for `bastet_main_bedroom`. Use the actual entity IDs shown there in your automations. Home Assistant may add a suffix if an ID is already taken.
+
+The sidebar groups rooms by Home Assistant floor, lowest level first. Rooms without an assigned floor appear under **No floor**. To move a room, change its area's floor in Home Assistant.
+
+Search ignores capitalization and accents. You can enter words in any order, use the arrow keys to highlight a match, and press Enter to select it. Press Escape to cancel. To replace a sensor, select another one in the same row. To disconnect it, open the field and select **No sensor**. Both actions preserve the room entity. Saving a change briefly reloads that room.
+
+## Supported rooms and properties
+
+Living rooms, bedrooms, kitchens, bathrooms, offices, and garages currently share the same ten properties. Each property accepts one source. The selector checks the source's Home Assistant domain and device class.
+
+| Property | Accepted device classes | Unit or state |
+| --- | --- | --- |
+| Temperature | `temperature` | °C |
+| Humidity | `humidity` | % |
+| Illuminance | `illuminance` | lx |
+| CO₂ | `carbon_dioxide` | ppm |
+| Power | `power` | W |
+| Presence | `presence`, `occupancy` | On or off |
+| Motion | `motion` | On or off |
+| Occupancy | `occupancy`, `presence`, `motion` | On or off |
+| Window | `window`, `opening`, `door` | Open or closed |
+| Door | `door`, `opening`, `window` | Open or closed |
+
+Bastet converts supported temperature and power units to °C and W before Home Assistant applies your display preferences. Other numeric units must match the table. Occupancy mirrors its selected source directly. If you choose a motion sensor, occupancy turns off when motion clears.
+
+## Troubleshooting
+
+An unassigned thermometer reports `unknown`. An unassigned presence sensor also reports `unknown`, so an automation can distinguish missing information from an empty room.
+
+| What you see | What to check |
+| --- | --- |
+| No matching sensor | Check the source domain and device class in **Developer Tools → States**. Bastet entities are excluded to prevent loops. |
+| `unknown` | Check whether a source is assigned and whether it has a valid reading. A `source_status` of `degraded` indicates an incompatible class, unit, or value. |
+| `unavailable` | Check that the source is online. If its entity ID changed, select it again in the room. |
+| A property is missing | Check whether the entity is disabled in Home Assistant. You can also download diagnostics from the room's integration entry. |
+
+Avoid linking a template that reads from the same Bastet room entity. Do not rely on these readings for safety-critical control.
+
+Removing the sidebar entry leaves room entries intact. To remove an individual room, delete its entry under **Settings → Devices & services**. The native area and physical devices remain. Recreating the room gives its entities new unique IDs.
+
+## Development and testing
+
+Run the integration test from the repository root in PowerShell with Docker Desktop set to Linux containers.
 
 ```powershell
 docker run --rm --network none --mount "type=bind,source=$($PWD.Path),target=/work,readonly" -w /work --entrypoint sh ghcr.io/home-assistant/home-assistant:2026.12.2 tests/run.sh
 ```
 
-The mount is read-only. Two Core processes share only disposable container
-storage. The test substitutes a DNS resolver because multicast is absent.
-It exercises real flows and an automation with synthetic sensor states.
-For a release, also check both languages in the frontend, verify same-area
-suggestions, test with hardware and HA OS, and validate catalog installation.
-Marketplace installation requires a public repository. Once published, use
-Add from link with `Tjda/bastet-ha`. See [Marketplace](https://contributors.home-assistant.io/marketplace/)
-and [HACS](https://www.hacs.xyz/docs/publish/integration/).
+The test runs Home Assistant Core twice in a disposable container with simulated sensors. It checks room creation, source replacement, an automation, persistence across restarts, and removal. The [browser test](tests/panel.html) uses simulated Home Assistant data. These tests do not cover a full Marketplace installation, Home Assistant OS, or physical hardware.
 
-[Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
+See the [architecture](ARCHITECTURE.md), [property definitions](custom_components/bastet_rooms/templates.py), [roadmap](ROADMAP.md), and [changelog](CHANGELOG.md). Report bugs in [GitHub Issues](https://github.com/Tjda/bastet-ha/issues).
+
+Released under the [MIT License](LICENSE).

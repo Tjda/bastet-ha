@@ -24,7 +24,8 @@
       "floor": "Escolha um piso válido apenas para uma área nova."
     },
     "abort": {
-      "already_configured": "Já configurado. Abra Bastet Homes na barra lateral."
+      "already_configured": "Já configurado. Abra Bastet Homes na barra lateral.",
+      "invalid_room": "Verifique o nome e a área."
     }
   },
   "options": {
@@ -34,8 +35,56 @@
           "property": "Propriedade"
         }
       },
-      "source": {
-        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · {value} · {status}\n\nLimpe o campo e guarde para remover a associação.",
+      "source_unconfigured": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Por associar\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_unknown": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Desconhecido\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_unavailable": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Indisponível\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_degraded": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Leitura inválida\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_available": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Disponível · {value}\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_on": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Ativo\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_off": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Inativo\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_open": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Aberto\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_closed": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Fechado\n\nLimpe o campo e guarde para remover a associação.",
         "data": {
           "source": "Fonte"
         }
