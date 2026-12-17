@@ -14,6 +14,8 @@ class Measurement(RoomProperty, SensorEntity):
         if self.spec.states:
             self._attr_options = list(self.spec.states)
             self._attr_translation_key = kind
+        elif kind == "energy":
+            self._attr_state_class = SensorStateClass.TOTAL
         else:
             self._attr_state_class = SensorStateClass.MEASUREMENT
 

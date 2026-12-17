@@ -76,7 +76,10 @@ async def main():
         await hass.async_block_till_done()
         bedroom, = snapshot(hass)["rooms"]
         assert ar.async_get(hass).async_get_area(bedroom["area"]).name == "Quarto S"
-        assert len(bedroom["properties"]) == 12
+        assert len(bedroom["properties"]) == 15
+        for kind, domain in {"light":"light", "switch":"switch", "tv":"media_player", "blind":"cover"}.items():
+            item = next(p for p in bedroom["properties"] if p["kind"] == kind)
+            assert item["domain"] == domain and not item["classes"]
         await publish("sensor.probe", "19")
         for source in ("sensor.probe", ""):
             await inspect.unwrap(map_source)(hass, connection, {
@@ -88,8 +91,8 @@ async def main():
         await entries.async_remove(bedroom["id"])
         room = await create("Sala", "living_room")
         items = er.async_entries_for_config_entry(registry, room.entry_id)
-        assert len(items) == 12, items
-        assert not states.get("binary_sensor.bastet_sala_presence")
+        assert len(items) == 15, items
+        assert states.is_state("binary_sensor.bastet_sala_presence", "unknown")
         legacy = await create("Legacy", "office")
         states.async_set("binary_sensor.legacy", "on", {"device_class": "presence"})
         await entries.async_unload(legacy.entry_id)
@@ -99,9 +102,15 @@ async def main():
             suggested_object_id="bastet_legacy_presence", config_entry=legacy)
         assert await entries.async_setup(legacy.entry_id)
         await hass.async_block_till_done()
-        assert legacy.version == 2
+        assert legacy.version == 3
         assert states.is_state("binary_sensor.bastet_legacy_presence", "on")
         assert states.is_state("binary_sensor.bastet_legacy_occupancy", "unavailable")
+        await entries.async_unload(legacy.entry_id)
+        entries.async_update_entry(legacy, version=2, options={**legacy.options,
+            "instances": {"presence": {"kind":"occupancy", "name":"Desk"}}})
+        assert await entries.async_setup(legacy.entry_id)
+        assert states.is_state("binary_sensor.bastet_legacy_presence", "on")
+        assert legacy.options["instances"]["presence"]["kind"] == "presence"
         await entries.async_remove(legacy.entry_id)
         assert len({i.device_id for i in items}) == 1 and items[0].device_id
         assert all(states.is_state(i.entity_id, "unknown") for i in items)
@@ -130,27 +139,52 @@ async def main():
         assert states.is_state("binary_sensor.bastet_sala_window", "on")
         assert registry.async_get(TARGET).unique_id == uid
         from custom_components.bastet_rooms.panel import edit_instance
-        async def edit(action, key, name=""):
+        async def edit(action, key, name="", **extra):
             await inspect.unwrap(edit_instance)(hass, connection, {
-                "id": 3, "room": room.entry_id, "action": action, "key": key, "name": name})
+                "id": 3, "room": room.entry_id, "action": action, "key": key, "name": name, **extra})
             await hass.async_block_till_done()
             return snapshot(hass)["rooms"][0]["properties"]
 
+        from custom_components.bastet_rooms.panel import orientation, OPENING
+        openings = [OPENING({"name":"Window","direction":"SW","glazing":2.4}),
+                    OPENING({"name":"Door","direction":"N","glazing":None})]
+        await inspect.unwrap(orientation)(hass, connection, {
+            "id":4, "room":room.entry_id, "openings":openings})
+        states.async_set("sensor.meter", "1500", {"device_class":"energy","unit_of_measurement":"Wh"})
+        states.async_set("sensor.oven", "3", {"device_class":"energy","unit_of_measurement":"kWh"})
+        await edit("rename","energy","Main",source="sensor.meter")
+        props = await edit("add","energy","Oven",source="sensor.oven")
+        meters = [p for p in props if p["kind"]=="energy"]
+        assert [float(states.get(p["entity"]).state) for p in meters] == [1.5,3]
+        states.async_set("binary_sensor.pc", "off", {"device_class": "presence"})
+        states.async_set("binary_sensor.couch", "on", {"device_class": "occupancy"})
+        await edit("rename", "occupancy", "Zona de PC", source="binary_sensor.pc")
+        props = await edit("add", "occupancy", "Zona de sofá", source="binary_sensor.couch")
+        pc, couch = [p for p in props if p["kind"] == "occupancy"]
+        assert pc["name"] == "Zona de PC" and states.is_state(pc["entity"], "off")
+        assert couch["name"] == "Zona de sofá" and states.is_state(couch["entity"], "on")
+        assert pc["entity"] != couch["entity"]
+        await edit("remove", couch["key"])
+        await link(room, None, "occupancy")
         states.async_set("media_player.screen", "playing")
         await link(room, "media_player.screen", "tv")
         assert states.is_state("sensor.bastet_sala_tv", "playing")
         states.async_set("media_player.screen", "paused")
         await hass.async_block_till_done()
         assert states.is_state("sensor.bastet_sala_tv", "paused")
-        for kind in ("motion", "window", "door", "power", "light", "blind", "occupancy"):
+        for kind in ("motion", "window", "door", "power", "light", "switch", "blind", "occupancy"):
             props = await edit("add", kind, "Sofa")
             extra, = [p for p in props if p["kind"] == kind and p["key"] != kind]
             assert states.is_state(extra["entity"], "unknown")
-            if kind in ("light", "blind"):
-                domain = "light" if kind == "light" else "cover"
-                first, second = ("on", "off") if kind == "light" else ("open", "closing")
+            if kind in ("light", "switch", "blind"):
+                domain = "cover" if kind == "blind" else kind
+                first, second = ("open", "closing") if kind == "blind" else ("on", "off")
                 states.async_set(domain + ".first", first)
                 states.async_set(domain + ".second", second, {"current_position": 35})
+                from custom_components.bastet_rooms.mapping import compatible
+                from custom_components.bastet_rooms.templates import PROPERTIES
+                for other in ("light", "switch", "tv", "blind", "temperature"):
+                    assert compatible(hass, PROPERTIES[other], domain + ".first") == (kind == other)
                 await link(room, domain + ".first", kind)
                 await link(room, domain + ".second", extra["key"])
                 base = next(p for p in props if p["key"] == kind)
@@ -178,6 +212,10 @@ async def main():
         await hass.async_block_till_done()
         room, = [e for e in entries.async_entries(DOMAIN) if not e.data.get("panel")]
         assert registry.async_get(TARGET).unique_id == Path("/tmp/uid").read_text()
+        assert len(room.data["openings"]) == 2
+        assert room.data["openings"][0]["direction"] == "SW"
+        assert room.data["openings"][1]["glazing"] is None
+        assert room.options["energy"] == ["sensor.meter"]
         assert states.is_state("binary_sensor.bastet_sala_occupancy_sofa", "unavailable")
         assert states.is_state(TARGET, "unavailable")
         await publish("sensor.other", "22")

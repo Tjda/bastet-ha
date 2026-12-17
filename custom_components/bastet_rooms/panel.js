@@ -1,7 +1,14 @@
 const messages = {
   "en": {
     "light": "Light",
-    "tv": "TV",
+    "tv": "TV and media",
+    "switch": "Switch",
+    "switchOn": "On",
+    "switchOff": "Off",
+    "find_light": "Search lights…",
+    "find_switch": "Search switches…",
+    "find_tv": "Search media players…",
+    "find_blind": "Search covers…",
     "blind": "Blind",
     "lit": "On",
     "unlit": "Off",
@@ -21,21 +28,28 @@ const messages = {
     "cancel": "Cancel",
     "save": "Save",
     "invalid_name": "Choose a different, non-empty name for this property.",
-    "confirm": "This removes the room entity and its mapping. The physical sensor will remain.",
+    "confirm": "This removes the room entity and its mapping. The original device will remain.",
     "occupied": "Occupied",
     "clear": "Unoccupied",
     "motion": "Motion",
     "occupancy": "Occupancy",
     "window": "Window",
     "door": "Door",
-    "power": "Power",
+    "power": "Power (W)",
+    "environment": "Environment", "movement": "Movement", "devices": "Devices",
+    "meters": "Energy", "orientation": "Orientation", "presence": "Presence",
+    "energy": "Energy consumption (kWh)", "exterior": "Exterior openings",
+    "opening": "Opening", "direction": "Facing", "glazing": "Glazed area (m²)",
+    "directions": ["Unknown","North","Northeast","East","Southeast","South","Southwest","West","Northwest"],
+    "partial": "Partial area", "total": "Total glazed area", "addOpening": "Add opening",
+    "saved": "Saved", "unsaved": "Unsaved changes", "orientationError": "Could not save openings.",
     "degraded": "Invalid reading",
     "reload_failed": "The mapping was saved, but the room could not reload.",
     "retry": "Retry",
     "create": "Create room",
     "rooms": "Rooms",
     "first": "Create your first room",
-    "later": "You can connect sensors later.",
+    "later": "You can link devices later.",
     "noFloor": "No floor",
     "linked": "properties linked",
     "area": "Home Assistant area",
@@ -45,12 +59,15 @@ const messages = {
     "type": "Type",
     "floor": "Floor",
     "invalidRoom": "Check the name. If the area exists, select it from the list.",
-    "instructions": "Search by name or ID and select a sensor to save.",
+    "instructions": "Choose an entity to save the link. To add another, use the empty row below. You can rename each entry.",
+    "zone": "Name, e.g. PC zone",
+    "next": "Choose another entity…",
+    "alias": "Display name",
     "search": "Search sensors…",
-    "unlink": "No sensor",
+    "unlink": "Unlink",
     "local": "In this room",
-    "other": "Other sensors",
-    "empty": "No matching sensors",
+    "other": "Other entities",
+    "empty": "No matching entities",
     "saveError": "Could not save. Check the source.",
     "unassigned": "Unassigned",
     "unavailable": "Unavailable",
@@ -58,7 +75,14 @@ const messages = {
   },
   "pt": {
     "light": "Luz",
-    "tv": "TV",
+    "tv": "TV e multimédia",
+    "switch": "Interruptor",
+    "switchOn": "Ligado",
+    "switchOff": "Desligado",
+    "find_light": "Pesquisar luzes…",
+    "find_switch": "Pesquisar interruptores…",
+    "find_tv": "Pesquisar leitores multimédia…",
+    "find_blind": "Pesquisar persianas…",
     "blind": "Persiana",
     "lit": "Acesa",
     "unlit": "Apagada",
@@ -78,21 +102,28 @@ const messages = {
     "cancel": "Cancelar",
     "save": "Guardar",
     "invalid_name": "Escolha um nome diferente e não vazio para esta propriedade.",
-    "confirm": "A entidade da divisão e a associação serão removidas. O sensor físico será mantido.",
+    "confirm": "A entidade da divisão e a associação serão removidas. O dispositivo original será mantido.",
     "occupied": "Ocupado",
     "clear": "Livre",
     "motion": "Movimento",
     "occupancy": "Ocupação",
     "window": "Janela",
     "door": "Porta",
-    "power": "Potência",
+    "power": "Potência (W)",
+    "environment": "Ambiente", "movement": "Movimento", "devices": "Dispositivos",
+    "meters": "Energia", "orientation": "Orientação", "presence": "Presença",
+    "energy": "Energia consumida (kWh)", "exterior": "Aberturas para o exterior",
+    "opening": "Abertura", "direction": "Orientação", "glazing": "Área envidraçada (m²)",
+    "directions": ["Desconhecida","Norte","Nordeste","Este","Sudeste","Sul","Sudoeste","Oeste","Noroeste"],
+    "partial": "Área parcial", "total": "Área envidraçada total", "addOpening": "Adicionar abertura",
+    "saved": "Guardado", "unsaved": "Alterações por guardar", "orientationError": "Não foi possível guardar as aberturas.",
     "degraded": "Leitura inválida",
     "reload_failed": "A associação foi guardada, mas não foi possível recarregar a divisão.",
     "retry": "Tentar novamente",
     "create": "Criar divisão",
     "rooms": "Divisões",
     "first": "Crie a primeira divisão",
-    "later": "Pode associar os sensores mais tarde.",
+    "later": "Pode associar os dispositivos mais tarde.",
     "noFloor": "Sem piso",
     "linked": "propriedades associadas",
     "area": "Área do Home Assistant",
@@ -102,12 +133,15 @@ const messages = {
     "type": "Tipo",
     "floor": "Piso",
     "invalidRoom": "Verifique o nome. Se a área já existe, selecione-a na lista.",
-    "instructions": "Pesquise pelo nome ou ID e escolha um sensor para guardar.",
+    "instructions": "Escolha uma entidade para guardar a associação. Para adicionar outra, use a linha vazia abaixo. Pode dar um nome a cada entrada.",
+    "zone": "Nome, por exemplo Zona de PC",
+    "next": "Escolher outra entidade…",
+    "alias": "Nome a apresentar",
     "search": "Pesquisar sensor…",
-    "unlink": "Sem sensor",
+    "unlink": "Desassociar",
     "local": "Nesta divisão",
-    "other": "Outros sensores",
-    "empty": "Nenhum sensor encontrado",
+    "other": "Outras entidades",
+    "empty": "Nenhuma entidade encontrada",
     "saveError": "Não foi possível guardar. Verifique a fonte.",
     "unassigned": "Por associar",
     "unavailable": "Indisponível",
@@ -119,6 +153,13 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c =>
 const option = (id, name, selected) =>
   `<option value="${esc(id)}" ${id === selected ? "selected" : ""}>${esc(name)}</option>`;
 const kinds = ["living_room","bedroom","kitchen","bathroom","office","garage"];
+const sections = [
+  ["environment", "mdi:thermometer", ["temperature","humidity","illuminance","co2"]],
+  ["movement", "mdi:motion-sensor", ["presence","occupancy","motion"]],
+  ["devices", "mdi:devices", ["light","switch","tv","blind","window","door"]],
+  ["meters", "mdi:lightning-bolt", ["power","energy"]],
+  ["orientation", "mdi:compass-outline", []],
+];
 const normalize = text => text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const style = `
@@ -144,6 +185,16 @@ h1{font-size:26px;margin:12px 0}p,small{color:var(--secondary-text-color);line-h
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .actions button,.group button{font-size:14px;padding:7px 10px;color:var(--primary-color)}
 .actions button{border:0;padding:4px 0}.actions [data-action=remove]{color:var(--error-color)}
+.alias{width:100%;font-weight:600}.draft{border-top:1px dashed var(--divider-color)}
+.category{margin:18px 0}.category>h2{display:flex;align-items:center;gap:10px;font-size:21px;margin:0 0 12px}
+.category ha-icon{color:var(--primary-color)}.category .group{font-size:16px}
+.openings{max-width:none;padding:0;border:none;margin:0}
+.opening{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;align-items:end;gap:10px;padding:14px 0;border-top:1px solid var(--divider-color)}
+.opening label{margin:0;min-width:0;font-size:14px}.opening input,.opening select{width:100%;font-size:16px}
+.summary{display:flex;gap:12px 24px;flex-wrap:wrap;margin:16px 0}
+.openings nav{margin-top:12px}.openings [role=status]{color:var(--secondary-text-color)}
+@media(max-width:750px){.opening{grid-template-columns:1fr 1fr}.opening label:first-child{grid-column:1/-1}.opening button{grid-column:1/-1;justify-self:end}}
+.draft .alias{font-weight:400}.line [role=alert]:empty{display:none}
 .reading{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere}
 dialog{width:min(420px,92vw);padding:0;border:none;border-radius:20px;background:var(--card-background-color);color:var(--primary-text-color)}
 dialog form{margin:0}dialog::backdrop{background:#0007}dialog h2{margin:0;overflow-wrap:anywhere}
@@ -157,6 +208,8 @@ class BastetHomes extends HTMLElement {
   constructor() {
     super();
     this.root = this.attachShadow({mode:"open"});
+    this.drafts = new Map();
+    this.openingDrafts = new Map();
   }
   set hass(hass) {
     const changed = this.h?.areas !== hass.areas || this.h?.floors !== hass.floors;
@@ -168,7 +221,7 @@ class BastetHomes extends HTMLElement {
       this.started = true;
       this.retry();
     } else if (this.data && switched) {
-      const draft=this.root.querySelector("form");
+      const draft=this.creating && this.root.querySelector("#view form");
       this.render();
       if(draft) {
         const fields=this.root.querySelector("form").elements;
@@ -268,48 +321,164 @@ class BastetHomes extends HTMLElement {
     };
   }
   detail(view,room) {
-    const t=this.t.bind(this), h=this.h;
-    const labels=room.properties.map(p=>esc(p.name||t(p.kind||p.key)));
-    const action=(a,i)=>`<button data-index="${i}" data-action="${a}">${a==="add"?"＋ ":""}${t(a)}</button>`;
-    view.innerHTML=`<p>${t("instructions")}</p><section>`+
-      room.properties.map((p,i)=>`
-        ${p.multiple && p.key===p.kind?`<h2 class="group">${t(p.kind)}${action("add",i)}</h2>`:""}
-        <div class="line"><div><div class="reading"><strong>${labels[i]}:</strong>
-        <output data-key="${p.key}"></output></div><small>${esc(p.entity)}</small>
-        ${p.multiple?`<div class="actions">${action("rename",i)}${p.key!==p.kind?action("remove",i):""}</div>`:""}</div>
+    const t=this.t.bind(this);
+    const rows=[];
+    for(const base of room.properties) {
+      if(!base.multiple) {rows.push(base);continue;}
+      if(base.key!==base.kind) continue;
+      const group=room.properties.filter(p=>p.kind===base.kind);
+      const spare=group.find(p=>!p.source&&!p.name);
+      rows.push(...group.filter(p=>p!==spare));
+      // Reuse the initial entity. Additional blank rows are UI-only until selected.
+      rows.push({...base,source:"",name:"",entity:null,draft:true,create:!spare,
+        key:spare?.key||base.kind});
+    }
+    const category=p=>sections.findIndex(([, ,types])=>types.includes(p.kind||p.key));
+    rows.sort((a,b)=>category(a)-category(b));
+    const labels=rows.map(p=>esc(p.name||t(p.kind||p.key)));
+    const draftId=p=>room.id+"/"+p.kind+"/"+(p.draft?"new":p.key);
+    view.innerHTML=`<p>${t("instructions")}</p>`+sections.map(([id,icon],index)=>
+      `<section class="category" data-section="${id}"><h2><ha-icon icon="${icon}"></ha-icon>${t(id)}</h2>`+
+      rows.map((p,i)=>category(p)!==index?"":`
+        ${p.multiple && rows[i-1]?.kind!==p.kind?`<h3 class="group">${t(p.kind)}</h3>`:""}
+        <div class="line${p.draft?" draft":""}" data-kind="${esc(p.kind||p.key)}"><div>
+        ${p.multiple?`<input class="alias" maxlength="80" aria-label="${t("alias")} · ${labels[i]}"
+          placeholder="${p.kind==="occupancy"?t("zone"):t("alias")}"
+          value="${esc(this.drafts.get(draftId(p))??p.name??"")}">`:`<strong>${labels[i]}</strong>`}
+        ${p.draft?"":`<output data-key="${p.key}"></output><small>${esc(p.entity)}</small>`}
+        ${p.multiple&&!p.draft?`<div class="actions"><button data-action="save" hidden>${t("save")}</button>
+          ${p.key!==p.kind?`<button data-action="remove">${t("remove")}</button>`:""}</div>`:""}
+        <small role="alert"></small></div>
         <div class="picker"><input type="search" role="combobox" autocomplete="off" spellcheck="false"
           aria-label="${labels[i]}" aria-autocomplete="list" aria-expanded="false" aria-controls="list-${i}"
-          placeholder="${t("search")}">
+          placeholder="${t(messages.en["find_"+p.kind]?"find_"+p.kind:p.create?"next":"search")}">
           <div class="results" role="listbox" id="list-${i}" hidden></div></div></div>`
-      ).join("")+"</section>";
-    view.querySelectorAll(".picker").forEach((box,i)=>this.picker(box,room,room.properties[i]));
-    view.querySelectorAll("[data-action]").forEach(button=>button.onclick=()=>
-      this.edit(room,room.properties[button.dataset.index],button.dataset.action));
+      ).join("")+"</section>").join("");
+    this.orientation(view.querySelector('[data-section="orientation"]'),room);
+    view.querySelectorAll(".line").forEach((line,i)=>{
+      const p=rows[i], alias=line.querySelector(".alias"), save=line.querySelector("[data-action=save]");
+      const remove=line.querySelector("[data-action=remove]");
+      if(remove) remove.onclick=()=>this.confirmRemoval(room,p);
+      const id=draftId(p);
+      const submit=async source=>{
+        let name=alias?.value.trim();
+        const error=line.querySelector("[role=alert]");
+        if(source===undefined&&!name) {error.textContent=t("invalid_name");return;}
+        if(p.draft&&!name) {
+          let n=1;
+          do {name=t(p.kind)+" "+n++;} while(rows.some(r=>r.kind===p.kind&&r.name===name));
+        }
+        const named=name&&name!==p.name&&source!=="";
+        const fields={room:room.id,key:p.key};
+        if(source!==undefined) fields.source=source;
+        if(named) Object.assign(fields,{name,action:p.create?"add":"rename"});
+        const controls=this.root.querySelectorAll("button,input");
+        controls.forEach(el=>el.disabled=true);
+        try {
+          this.data=await this.call(named?"instance":"map",fields);
+          this.drafts.delete(id);
+          this.render();
+        } catch(e) {
+          controls.forEach(el=>el.disabled=false);
+          error.textContent=t(["invalid_name","reload_failed"].includes(e.code)?e.code:"saveError");
+        }
+      };
+      if(alias) {
+        alias.oninput=()=>{
+          this.drafts.set(id,alias.value);
+          if(save) save.hidden=alias.value.trim()===(p.name||"");
+        };
+        if(save) {
+          save.hidden=!this.drafts.has(id);
+          save.onclick=()=>submit();
+        }
+        alias.onkeydown=e=>{
+          if(e.key==="Enter"&&!e.isComposing) {
+            if(save&&!save.hidden) submit();
+            else line.querySelector("[role=combobox]").focus();
+          }
+        };
+      }
+      this.picker(line.querySelector(".picker"),room,p,submit);
+    });
     this.updateValues();
   }
-  edit(room,p,action) {
-    const t=this.t.bind(this), remove=action==="remove";
+  orientation(section,room) {
+    const t=this.t.bind(this), directions=["","N","NE","E","SE","S","SW","W","NW"];
+    const form=document.createElement("form");
+    form.className="openings";
+    section.append(form);
+    const entries=this.openingDrafts.get(room.id)||
+      (room.openings||[]).map(o=>({...o,glazing:o.glazing??""}));
+    const summary=()=>{
+      const known=entries.filter(o=>o.glazing!==""&&Number(o.glazing)>=0);
+      const sum=known.reduce((n,o)=>n+Number(o.glazing),0);
+      const area=known.length?sum.toLocaleString(this.h.language,{maximumFractionDigits:4})+" m²":"—";
+      form.querySelector(".summary").innerHTML=`<span>${t("exterior")} · <b>${entries.length}</b></span>
+        <span>${t(known.length===entries.length?"total":"partial")} · <b>${area}</b></span>`;
+      const dirty=this.openingDrafts.has(room.id);
+      form.querySelector(".primary").disabled=!dirty;
+      form.querySelector("[role=status]").textContent=dirty?t("unsaved"):"";
+    };
+    const changed=()=>{this.openingDrafts.set(room.id,entries);summary();};
+    const draw=()=>{
+      form.innerHTML=`<div class="summary"></div>`+entries.map((o,i)=>`
+        <div class="opening">
+          <label>${t("opening")} ${i+1}<input maxlength="80" name="name" value="${esc(o.name)}" placeholder="${t("name")}"></label>
+          <label>${t("direction")}<select name="direction">${directions.map((d,j)=>option(d,t("directions")[j],o.direction)).join("")}</select></label>
+          <label>${t("glazing")}<input name="glazing" type="number" inputmode="decimal" min="0" step="any" value="${esc(o.glazing)}"></label>
+          <button type="button" aria-label="${t("remove")} ${i+1}">${t("remove")}</button>
+        </div>`).join("")+`<nav><button type="button" class="more">＋ ${t("addOpening")}</button>
+        <small role="status"></small><button class="primary">${t("save")}</button></nav>`;
+      form.querySelectorAll(".opening").forEach((row,i)=>{
+        row.oninput=e=>{entries[i][e.target.name]=e.target.value;changed();};
+        row.querySelector("button").onclick=()=>{entries.splice(i,1);draw();changed();};
+      });
+      form.querySelector(".more").onclick=()=>{
+        entries.push({name:"",direction:"",glazing:""});
+        draw();changed();
+        form.querySelectorAll(".opening input[name=name]")[entries.length-1].focus();
+      };
+      summary();
+    };
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const openings=entries.map(o=>({...o,name:o.name.trim(),glazing:o.glazing===""?null:Number(o.glazing)}));
+      const controls=this.root.querySelectorAll("button,input,select");
+      controls.forEach(el=>el.disabled=true);
+      try {
+        this.data=await this.call("orientation",{room:room.id,openings});
+        this.openingDrafts.delete(room.id);
+        form.querySelector("[role=status]").textContent=t("saved");
+      } catch {
+        form.querySelector("[role=status]").textContent=t("orientationError");
+      } finally {
+        controls.forEach(el=>el.disabled=false);
+        form.querySelector(".primary").disabled=!this.openingDrafts.has(room.id);
+      }
+    };
+    draw();
+  }
+  confirmRemoval(room,p) {
+    const t=this.t.bind(this);
     const dialog=document.createElement("dialog");
-    const title=action==="add"?t(p.kind):p.name||t(p.kind);
-    dialog.innerHTML=`<form><h2>${t(action)} · ${esc(title)}</h2>
-      ${remove?`<p>${t("confirm")}</p>`:`<label>${t("name")}<input name="label" required maxlength="80"
-        autofocus value="${esc(action==="rename"?title:"")}"></label>`}
+    dialog.innerHTML=`<form><h2>${t("remove")} · ${esc(p.name||t(p.kind))}</h2>
+      <p>${t("confirm")}</p>
       <p role="alert"></p><nav><button type="button">${t("cancel")}</button>
-      <button class="primary">${t(remove?"remove":"save")}</button></nav></form>`;
+      <button class="primary">${t("remove")}</button></nav></form>`;
     this.root.append(dialog);
     dialog.onclose=()=>dialog.remove();
     dialog.querySelector("button").onclick=()=>dialog.close();
     const form=dialog.querySelector("form");
     form.onsubmit=async event=>{
       event.preventDefault();
-      const name=form.elements.label?.value.trim()||"";
       const alert=dialog.querySelector("[role=alert]");
-      if(!remove&&!name) {alert.textContent=t("invalid_name");return;}
       const busy=value=>form.querySelectorAll("button,input").forEach(el=>el.disabled=value);
       busy(true);
       dialog.oncancel=e=>e.preventDefault();
       try {
-        this.data=await this.call("instance",{room:room.id,key:p.key,action,name});
+        this.data=await this.call("instance",{room:room.id,key:p.key,action:"remove"});
+        this.drafts.delete(room.id+"/"+p.kind+"/"+p.key);
         dialog.close();
         this.render();
       } catch(error) {
@@ -320,7 +489,7 @@ class BastetHomes extends HTMLElement {
     };
     dialog.showModal();
   }
-  picker(box,room,p) {
+  picker(box,room,p,submit) {
     const input=box.querySelector("input"), list=box.querySelector(".results");
     const t=this.t.bind(this);
     const current=this.h.states[p.source]?.attributes.friendly_name;
@@ -372,16 +541,7 @@ class BastetHomes extends HTMLElement {
     const choose=async source=>{
       input.blur();
       if(source===p.source) return;
-      this.root.querySelectorAll("button,input").forEach(el=>el.disabled=true);
-      try {
-        this.data=await this.call("map",{room:room.id,key:p.key,source});
-        this.render();
-      } catch (error) {
-        if(error.code==="reload_failed") await this.retry();
-        else this.render();
-        const alert=this.root.querySelector("[role=alert]");
-        if(alert) alert.textContent=t(error.code==="reload_failed"?"reload_failed":"saveError");
-      }
+      await submit(source);
     };
     input.onfocus=open;
     input.onblur=close;
@@ -425,6 +585,7 @@ class BastetHomes extends HTMLElement {
         s.state==="unknown"?this.t("unknown"):
         p.kind==="occupancy"?this.t(s.state==="on"?"occupied":"clear"):
         p.kind==="light"?this.t(s.state==="on"?"lit":"unlit"):
+        p.kind==="switch"?this.t(s.state==="on"?"switchOn":"switchOff"):
         this.h.formatEntityState(s);
       if(p.kind==="blind" && p.source && Number.isFinite(s?.attributes?.current_position)
           && !["unknown","unavailable"].includes(s.state)) text+=" · "+s.attributes.current_position+"%";

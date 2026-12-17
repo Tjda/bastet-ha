@@ -1,3 +1,11 @@
+# 0.2.3
+Group room settings into Environment, Movement, Devices, Energy and Orientation.
+Restore Presence, add named energy meters and track exterior openings,
+compass directions and glazed area per room.
+Repeatable properties now show a blank row after the last assignment.
+Name each zone inline. Switches have a separate section. Light, switch,
+media player and cover pickers identify their respective domains.
+
 # 0.2.2
 Track named lights and blinds plus one TV per room. Display blind position
 when reported by the cover.

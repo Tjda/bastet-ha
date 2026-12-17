@@ -6,7 +6,7 @@ Suppose your bedroom fan turns on when the temperature rises above 25 °C. Point
 
 ## How it works
 
-The **Bastet Homes** sidebar starts empty on a fresh installation. When you create a room, Bastet creates a native Home Assistant area or links an existing one. It adds a virtual device to that area and creates twelve initial entities. You choose which sensor supplies each reading.
+The **Bastet Homes** sidebar starts empty on a fresh installation. When you create a room, Bastet creates a native Home Assistant area or links an existing one. It adds a virtual device to that area and creates fifteen initial entities. You choose which entity supplies each reading.
 
 | Room entity | Example source | What happens when you change the source |
 | --- | --- | --- |
@@ -50,17 +50,25 @@ The internal domain is still `bastet_rooms`. If you are upgrading from Bastet Ro
 
 The sidebar groups rooms by Home Assistant floor, lowest level first. Rooms without an assigned floor appear under **No floor**. To move a room, change its area's floor in Home Assistant.
 
-Search ignores capitalization and accents. You can enter words in any order, use the arrow keys to highlight a match, and press Enter to select it. Press Escape to cancel. To replace a sensor, select another one in the same row. To disconnect it, open the field and select **No sensor**. Both actions preserve the room entity. Saving a change briefly reloads that room.
+Search ignores capitalization and accents. You can enter words in any order, use the arrow keys to highlight a match, and press Enter to select it. Press Escape to cancel. To replace a source, select another one in the same row. To disconnect it, open the field and select **Unlink**. Both actions preserve the room entity. Saving a change briefly reloads that room.
+
+## Room sections
+
+- **Environment** shows temperature, humidity, illuminance in lux and CO₂.
+- **Movement** separates presence, occupancy and motion.
+- **Devices** groups lights, switches, media, blinds, windows and doors.
+- **Energy** shows instantaneous power (W) and cumulative energy readings (kWh). Give each meter its own name. Readings are independent, so overlapping meters are never added together.
+- **Orientation** records exterior openings independently of contact sensors. Select **Add opening** once per window or exterior door, enter a name, choose one of eight compass directions and specify the glazed area in m². Enter zero for a solid door or leave the area blank if unknown. The panel counts openings and labels the sum as partial if any measurements are missing. Select **Save** to persist additions, edits and removals.
 
 ## Supported rooms and properties
 
-Living rooms, bedrooms, kitchens, bathrooms, offices, and garages share twelve property types. Each entity accepts one source. The selector checks the source's Home Assistant domain and, for sensors, its device class.
+Living rooms, bedrooms, kitchens, bathrooms, offices, and garages share fifteen property types. Each entity accepts one source. The selector checks the source's Home Assistant domain and, for sensors, its device class.
 
-**Motion, occupancy, window, door, light, blind and power** each support multiple named entities. For example, rename the first occupancy entry to **Sofa**, then select **Add** in the occupancy section and name the second entry **Armchair**. Assign a sensor to each. Both report independently. Power readings also stay separate.
+**Presence, occupancy, motion, window, door, light, switch, blind, power and energy** each support multiple named entities. In Occupancy, type **PC zone** and select its presence sensor. A blank row appears underneath. Type **Sofa zone** there and select a second sensor. Each zone reports independently. A blank row creates no extra entity until you select a source. To rename a linked entry, edit its name and press Enter or select **Save**.
 
 Choose a light for each lamp, a cover for each blind and one media player for the room's TV. These entities report state only. Use the original Home Assistant entities to control the devices. Blind position is shown only when the source reports it.
 
-Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity and mapping. The first entry can be renamed or unlinked. Upgrading from 0.2.1 moves a mapped Presence entity to Occupancy with its existing ID and removes unused Presence entities.
+Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity and mapping. The first entry can be renamed or unlinked. Presence is separate again. A legacy Presence entry that appeared under Occupancy in 0.2.2 returns to Presence with its existing source, name and ID.
 
 | Property | Accepted device classes or source domain | Unit or state |
 | --- | --- | --- |
@@ -68,8 +76,11 @@ Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity
 | Humidity | `humidity` | % |
 | Illuminance | `illuminance` | lx |
 | CO₂ | `carbon_dioxide` | ppm |
+| Energy consumption | `energy` | kWh |
+| Presence | `presence`, `occupancy`, `motion` | On or off |
 | Power | `power` | W |
 | Light | `light.*` | On or off |
+| Switch | `switch.*` | On or off |
 | TV | `media_player.*` | On, off, standby, idle, playing, paused or buffering |
 | Blind | `cover.*` | Open, closed, opening or closing, with optional position (%) |
 | Motion | `motion` | On or off |
@@ -77,7 +88,7 @@ Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity
 | Window | `window`, `opening`, `door` | Open or closed |
 | Door | `door`, `opening`, `window` | Open or closed |
 
-Bastet converts supported temperature and power units to °C and W before Home Assistant applies your display preferences. Other numeric units must match the table. Occupancy mirrors its selected source directly. If you choose a motion sensor, occupancy turns off when motion clears.
+Bastet converts supported temperature, power and energy units to °C, W and kWh before Home Assistant applies your display preferences. Other numeric units must match the table. Occupancy mirrors its selected source directly. If you choose a motion sensor, occupancy turns off when motion clears.
 
 ## Troubleshooting
 

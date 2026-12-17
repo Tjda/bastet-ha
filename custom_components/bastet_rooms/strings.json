@@ -152,8 +152,11 @@
         "door": "Door",
         "power": "Power",
         "light": "Light",
-        "tv": "TV",
-        "blind": "Blind"
+        "tv": "TV and media",
+        "blind": "Blind",
+        "switch": "Switch",
+        "presence": "Presence",
+        "energy": "Energy consumption"
       }
     },
     "room_type": {
@@ -204,6 +207,9 @@
           "opening": "Opening",
           "closing": "Closing"
         }
+      },
+      "energy": {
+        "name": "Energy consumption"
       }
     },
     "binary_sensor": {
@@ -221,6 +227,12 @@
       },
       "light": {
         "name": "Light"
+      },
+      "switch": {
+        "name": "Switch"
+      },
+      "presence": {
+        "name": "Presence"
       }
     }
   }

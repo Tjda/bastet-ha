@@ -2,7 +2,7 @@
 from math import isfinite
 
 from homeassistant.helpers import entity_registry as er
-from homeassistant.util.unit_conversion import PowerConverter, TemperatureConverter
+from homeassistant.util.unit_conversion import EnergyConverter, PowerConverter, TemperatureConverter
 
 from .templates import DOMAIN
 
@@ -40,6 +40,7 @@ def resolve(hass, spec, sources):
         unit = state.attributes.get("unit_of_measurement")
         if unit != spec.unit:
             converter = {"temperature": TemperatureConverter,
+                         "energy": EnergyConverter,
                          "power": PowerConverter}.get(spec.device_class)
             if not converter or unit not in converter.VALID_UNITS:
                 return None, "degraded"

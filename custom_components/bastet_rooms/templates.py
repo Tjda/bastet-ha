@@ -1,14 +1,15 @@
-"""Property catalog and additive room templates, schema v2."""
+"""Property catalog and additive room templates, schema v3."""
 from dataclasses import dataclass
 
 DOMAIN = "bastet_rooms"
-VERSION = 2
-MULTIPLE = ("motion", "occupancy", "window", "door", "power", "light", "blind")
+VERSION = 3
+MULTIPLE = ("presence", "motion", "occupancy", "window", "door", "power",
+            "energy", "light", "blind", "switch")
 
 
 @dataclass(frozen=True)
 class Property:
-    device_class: str
+    device_class: str | None
     unit: str | None = None
     alternatives: tuple[str, ...] = ()
     source_domain: str | None = None
@@ -32,16 +33,19 @@ PROPERTIES = {
     "humidity": Property("humidity", "%"),
     "illuminance": Property("illuminance", "lx"),
     "co2": Property("carbon_dioxide", "ppm"),
-    "motion": Property("motion"),
+    "presence": Property("presence", alternatives=("occupancy", "motion")),
     "occupancy": Property("occupancy", alternatives=("presence", "motion")),
+    "motion": Property("motion"),
     "window": Property("window", alternatives=("opening", "door")),
     "door": Property("door", alternatives=("opening", "window")),
     "light": Property("light", source_domain="light"),
+    "switch": Property(None, source_domain="switch"),
     "tv": Property("enum", source_domain="media_player",
                    states=("off", "on", "standby", "idle", "playing", "paused", "buffering")),
     "blind": Property("enum", source_domain="cover",
                       states=("open", "closed", "opening", "closing")),
     "power": Property("power", "W"),
+    "energy": Property("energy", "kWh"),
 }
 TEMPLATES = {"base": (None, tuple(PROPERTIES))}
 TEMPLATES.update(dict.fromkeys(

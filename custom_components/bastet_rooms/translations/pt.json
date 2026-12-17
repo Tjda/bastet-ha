@@ -152,8 +152,11 @@
         "door": "Porta",
         "power": "Potência",
         "light": "Luz",
-        "tv": "TV",
-        "blind": "Persiana"
+        "tv": "TV e multimédia",
+        "blind": "Persiana",
+        "switch": "Interruptor",
+        "presence": "Presença",
+        "energy": "Energia consumida"
       }
     },
     "room_type": {
@@ -204,6 +207,9 @@
           "opening": "A abrir",
           "closing": "A fechar"
         }
+      },
+      "energy": {
+        "name": "Energia consumida"
       }
     },
     "binary_sensor": {
@@ -221,6 +227,12 @@
       },
       "light": {
         "name": "Luz"
+      },
+      "switch": {
+        "name": "Interruptor"
+      },
+      "presence": {
+        "name": "Presença"
       }
     }
   }

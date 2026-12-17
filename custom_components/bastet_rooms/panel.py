@@ -1,5 +1,6 @@
 """Admin-only sidebar and local room management API."""
 from pathlib import Path
+from math import isfinite
 from uuid import uuid4
 
 import voluptuous as vol
@@ -19,14 +20,14 @@ async def register(hass):
     await hass.http.async_register_static_paths([
         StaticPathConfig(URL, str(Path(__file__).with_name("panel.js")), False)
     ])
-    for command in (list_rooms, create_room, map_source, edit_instance):
+    for command in (list_rooms, create_room, map_source, edit_instance, orientation):
         ws.async_register_command(hass, command)
 
 
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.2", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.3", require_admin=True,
     )
 
 
@@ -45,6 +46,7 @@ def snapshot(hass):
         rooms.append({
             "id": entry.entry_id, "name": area.name if area else entry.title,
             "area": entry.data["area_id"], "kind": entry.data["room_type"],
+            "openings": entry.data.get("openings", []),
             "properties": [{
                 "key": key, "kind": kind, "name": instance_name(entry, key),
                 "multiple": kind in MULTIPLE, "domain": PROPERTIES[kind].domain,
@@ -64,6 +66,33 @@ def snapshot(hass):
 @ws.require_admin
 @ws.async_response
 async def list_rooms(hass, connection, msg):
+    connection.send_result(msg["id"], snapshot(hass))
+
+
+OPENING = vol.Schema({
+    vol.Required("name"): vol.All(str, vol.Length(max=80)),
+    vol.Required("direction"): vol.In(("", "N", "NE", "E", "SE", "S", "SW", "W", "NW")),
+    vol.Required("glazing"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
+})
+
+
+@ws.websocket_command({
+    vol.Required("type"): "bastet_rooms/orientation",
+    vol.Required("room"): str,
+    vol.Required("openings"): [OPENING],
+})
+@ws.require_admin
+@ws.async_response
+async def orientation(hass, connection, msg):
+    entry = hass.config_entries.async_get_entry(msg["room"])
+    if not entry or entry.domain != DOMAIN or entry.data.get("panel"):
+        connection.send_error(msg["id"], "invalid_room", "Unknown room")
+        return
+    openings = msg["openings"]
+    if any(o["glazing"] is not None and not isfinite(o["glazing"]) for o in openings):
+        connection.send_error(msg["id"], "invalid_area", "Invalid glazed area")
+        return
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "openings": openings})
     connection.send_result(msg["id"], snapshot(hass))
 
 
@@ -113,6 +142,7 @@ async def map_source(hass, connection, msg):
     vol.Required("room"): str, vol.Required("key"): str,
     vol.Required("action"): vol.In(("add", "rename", "remove")),
     vol.Optional("name"): vol.All(str, vol.Length(max=80)),
+    vol.Optional("source"): vol.All(str, vol.Length(min=1)),
 })
 @ws.require_admin
 @ws.async_response
@@ -137,6 +167,10 @@ async def edit_instance(hass, connection, msg):
         )
     else:
         name = msg.get("name", "").strip()
+        source = msg.get("source")
+        if source and not compatible(hass, PROPERTIES[kind], source):
+            connection.send_error(msg["id"], "invalid_source", "Check source")
+            return
         if action == "add":
             key = uuid4().hex
         if not name or any(
@@ -146,6 +180,8 @@ async def edit_instance(hass, connection, msg):
             connection.send_error(msg["id"], "invalid_name", "Enter a unique name")
             return
         named[key] = {"kind": kind, "name": name}
+        if source:
+            options[key] = [source]
     options["instances"] = named
     await save(hass, connection, msg, entry, options, removed)
 
