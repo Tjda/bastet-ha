@@ -13,13 +13,13 @@ panel.hass={language:"pt",states,entities:{"sensor.t":{area_id:"s"}},
 areas:{s:{area_id:"s",name:"Quarto S",floor_id:"up"},a:{area_id:"a",name:"Sala",floor_id:"down"}},
 floors:{up:{floor_id:"up",name:"Piso 1",level:1},down:{floor_id:"down",name:"Piso 0",level:0}},
 formatEntityState:s=>s.state,callWS:async msg=>{
-  if(msg.type.endsWith("/orientation")) data.rooms[0].openings=msg.openings;
+  if(msg.type.endsWith("/room_area")) data.rooms[0].floor_area=msg.floor_area;
   if(msg.type.endsWith("/instance")){
     const props=data.rooms[0].properties;
-    if(msg.action==="add") props.push({...props[1],key:"extra",name:msg.name,entity:"binary_sensor.sofa",source:msg.source});
+    if(msg.action==="add") props.push({...props.find(p=>p.key===msg.key),key:"extra",name:msg.name,entity:"binary_sensor.sofa",source:msg.source,window:msg.window});
     if(msg.action==="rename") {
       const prop=props.find(p=>p.key===msg.key);
-      prop.name=msg.name;
+      prop.name=msg.name; if(msg.window) prop.window=msg.window;
       if(msg.source) prop.source=msg.source;
     }
     if(msg.action==="remove") props.pop();
@@ -124,9 +124,23 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   check(zones()[0].querySelector(".alias").value==="Zona de PC","first name");
   check(zones()[1].querySelector(".alias").value==="Zona de sofá","second name");
   check(root.querySelector('[data-key="extra"]').textContent==="Ocupado","occupied");
+  zones()[0].querySelector("small").textContent="binary_sensor.bastet_sala_da_garagem_occupancy_very_long_id";
+  const aligned=()=>{
+    for(const row of zones()){
+      const name=row.querySelector(".alias").getBoundingClientRect();
+      const picker=row.querySelector("[role=combobox]").getBoundingClientRect();
+      const status=row.querySelector("output")?.getBoundingClientRect();
+      check(name.height===picker.height && name.height>0,"equal heights");
+      if(window.innerWidth>600) check(name.top===picker.top,"align named fields");
+      else check(name.left===picker.left && picker.top>=name.bottom &&
+        (!status||status.top>=picker.bottom),"stack inputs before status");
+    }
+  };
+  aligned();
   const alias=zones()[1].querySelector(".alias");
   alias.value="Sofá grande";
   alias.dispatchEvent(new Event("input"));
+  aligned();
   zones()[1].querySelector('[data-action="save"]').click();
   await tick();
   check(zones()[1].querySelector(".alias").value==="Sofá grande","rename");
@@ -141,47 +155,52 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
     const source=domain+".test",entity="sensor.room_"+kind;
     states[source]={entity_id:source,attributes:{},state:value};
     states[entity]={entity_id:entity,attributes:kind==="blind"?{current_position:45}:{},state:value};
-    data.rooms[0].properties.push({key:kind,kind,domain,classes:[],multiple:kind!=="tv",entity,source});
+    data.rooms[0].properties.push({key:kind,kind,domain,classes:[],multiple:true,entity,source});
     panel.render();
     const out=root.querySelector('[data-key="'+kind+'"]');
     const line=out.closest(".line");
     check(out.textContent===({light:"Acesa",switch:"Desligado",tv:"playing",blind:"open · 45%"}[kind]),kind+" reading");
-    check(root.querySelectorAll('.line[data-kind="'+kind+'"]').length===(kind==="tv"?1:2),"row count "+kind);
+    check(root.querySelectorAll('.line[data-kind="'+kind+'"]').length===2,"row count "+kind);
     line.querySelector("[role=combobox]").focus();
     check([...line.querySelectorAll("[data-id]")].every(el=>!el.dataset.id||el.dataset.id.startsWith(domain+".")),kind+" filter");
     check(line.querySelector('[data-id="'+source+'"]'),kind+" domain");
     check(!line.querySelector('[data-id="sensor.t"]'),kind+" rejects temperature");
   }
-  data.rooms[0].properties.push(...["energy","power","presence","motion"].map(kind=>({
+  data.rooms[0].properties.push(...["energy","power","motion"].map(kind=>({
     kind,key:kind,entity:"sensor."+kind,domain:"sensor",classes:[kind],source:"",multiple:true})));
   panel.render();
-  check([...root.querySelectorAll(".category h2")].map(el=>el.textContent).join()==="Ambiente,Movimento,Dispositivos,Energia,Orientação","categories");
-  check(root.querySelector('[data-section="devices"] [data-kind="light"]'),"lighting");
-  check(root.querySelectorAll('[data-section="movement"] .group').length===3,"movement");
+  check([...root.querySelectorAll(".category h2")].map(el=>el.textContent).join()==="Ambiente,Movimento,Estruturas,Multimédia,Energia","categories");
+  check(root.querySelector('[data-section="structures"] [data-kind="light"]'),"lighting");
+  check(root.querySelectorAll('[data-section="movement"] .group').length===2 && !root.querySelector('[data-kind="presence"]'),"movement");
   check(root.querySelectorAll('[data-section="meters"] .draft').length===2,"meters");
-  const addOpening=(name,direction,glazing)=>{
-    root.querySelector(".more").click();
-    const row=[...root.querySelectorAll(".opening")].at(-1);
-    for(const field of row.querySelectorAll("input,select")){
-      field.value=({name,direction,glazing})[field.name];
-      field.dispatchEvent(new Event("input",{bubbles:true}));
-    }
-  };
-  addOpening("Varanda","SW","2.5");
-  addOpening("Porta","N","");
-  check(root.querySelector(".summary").textContent.includes("Área parcial"),"partial");
-  language("en");
-  check(root.querySelectorAll(".opening").length===2,"draft survives language change");
-  const area=root.querySelectorAll("[name=glazing]")[1];
-  area.value="1.5";
-  area.dispatchEvent(new Event("input",{bubbles:true}));
-  check(root.querySelector(".summary").textContent.includes("4 m²"),"total");
-  root.querySelector(".openings").requestSubmit();
-  await tick();
+  check(root.querySelectorAll('[data-section="media"] [data-kind="tv"]').length===2,"media rows");
+  data.rooms[0].properties.push({key:"window",kind:"window",domain:"binary_sensor",classes:["window"],entity:"binary_sensor.window",source:"",multiple:true});
+  data.rooms[0].openings=[{name:"Varanda",direction:"SW",glazing:2.5}];
   panel.render();
-  check(root.querySelector("[name=direction]").value==="SW","orientation saved");
-  root.querySelector(".opening button").click();
-  check(root.querySelectorAll(".opening").length===1,"remove opening");
+  const windows=()=>root.querySelectorAll('[data-kind="window"]');
+  const area=root.querySelector(".room-area input");
+  area.value="20.5";
+  area.dispatchEvent(new Event("input"));
+  root.querySelector(".room-area").requestSubmit();
+  await tick();
+  const old=windows()[0].querySelector("[name=legacy]");
+  old.value="0";old.dispatchEvent(new Event("change"));
+  language("en");
+  check(windows()[0].querySelector("[name=glazing]").value==="2.5","window draft");
+  windows()[0].querySelector("[data-action=save]").click();
+  await tick();
+  check(windows().length===2 && windows()[0].querySelector("[name=direction]").value==="SW","legacy copy");
+  const row=windows()[1];
+  row.querySelector(".alias").value="Garden";
+  const glass=row.querySelector("[name=glazing]");
+  glass.value="1.5";glass.dispatchEvent(new Event("input"));
+  const dir=row.querySelector("[name=direction]");
+  dir.value="N";dir.dispatchEvent(new Event("change"));
+  row.querySelector("[data-action=save]").click();
+  await tick();
+  check(windows().length===3 && windows()[1].querySelector("[name=direction]").value==="N","second window");
+  check(root.querySelector(".summary").textContent.includes("4 m²"),"total");
+  check(root.querySelector(".room-area input").value==="20.5","room area");
   document.title="PASS";
 })();
 </script>

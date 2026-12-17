@@ -6,7 +6,7 @@ Suppose your bedroom fan turns on when the temperature rises above 25 °C. Point
 
 ## How it works
 
-The **Bastet Homes** sidebar starts empty on a fresh installation. When you create a room, Bastet creates a native Home Assistant area or links an existing one. It adds a virtual device to that area and creates fifteen initial entities. You choose which entity supplies each reading.
+The **Bastet Homes** sidebar starts empty on a fresh installation. When you create a room, Bastet creates a native Home Assistant area or links an existing one. It adds a virtual device to that area and creates fourteen initial entities. You choose which entity supplies each reading.
 
 | Room entity | Example source | What happens when you change the source |
 | --- | --- | --- |
@@ -55,20 +55,26 @@ Search ignores capitalization and accents. You can enter words in any order, use
 ## Room sections
 
 - **Environment** shows temperature, humidity, illuminance in lux and CO₂.
-- **Movement** separates presence, occupancy and motion.
-- **Devices** groups lights, switches, media, blinds, windows and doors.
+- **Movement** groups occupancy and motion.
+- **Structures** groups windows, doors, lights, switches and blinds. Enter the room's floor area in m² and select **Save**.
+- **Media** supports multiple named TVs, game consoles, speakers and other devices exposed as Home Assistant media players.
 - **Energy** shows instantaneous power (W) and cumulative energy readings (kWh). Give each meter its own name. Readings are independent, so overlapping meters are never added together.
-- **Orientation** records exterior openings independently of contact sensors. Select **Add opening** once per window or exterior door, enter a name, choose one of eight compass directions and specify the glazed area in m². Enter zero for a solid door or leave the area blank if unknown. The panel counts openings and labels the sum as partial if any measurements are missing. Select **Save** to persist additions, edits and removals.
+
+### Window details
+
+Each window in **Structures** has its own compass direction and glazed area in m². Enter the name and select **Save** to record a window without a contact sensor. Leave unknown dimensions blank. The summary shows a partial area when measurements are missing.
+
+If you saved openings in 0.2.3, select **Copy a previous opening** on the matching window and save it. The original list remains available because it may include doors or openings without a matching window.
 
 ## Supported rooms and properties
 
-Living rooms, bedrooms, kitchens, bathrooms, offices, and garages share fifteen property types. Each entity accepts one source. The selector checks the source's Home Assistant domain and, for sensors, its device class.
+Living rooms, bedrooms, kitchens, bathrooms, offices, and garages share fourteen property types. Each entity accepts one source. The selector checks the source's Home Assistant domain and, for sensors, its device class.
 
-**Presence, occupancy, motion, window, door, light, switch, blind, power and energy** each support multiple named entities. In Occupancy, type **PC zone** and select its presence sensor. A blank row appears underneath. Type **Sofa zone** there and select a second sensor. Each zone reports independently. A blank row creates no extra entity until you select a source. To rename a linked entry, edit its name and press Enter or select **Save**.
+**Occupancy, motion, window, door, light, switch, blind, media, power and energy** each support multiple named entities. In Occupancy, type **PC zone** and select its presence sensor. A blank row appears underneath. Type **Sofa zone** there and select a second sensor. Each zone reports independently. A blank row creates no extra entity until you select a source. To rename a linked entry, edit its name and press Enter or select **Save**.
 
-Choose a light for each lamp, a cover for each blind and one media player for the room's TV. These entities report state only. Use the original Home Assistant entities to control the devices. Blind position is shown only when the source reports it.
+Choose a light for each lamp, a cover for each blind and a media player for each TV or console. These entities report state only. Use the original Home Assistant entities to control the devices. Blind position is shown only when the source reports it.
 
-Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity and mapping. The first entry can be renamed or unlinked. Presence is separate again. A legacy Presence entry that appeared under Occupancy in 0.2.2 returns to Presence with its existing source, name and ID.
+Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity and mapping. The first entry can be renamed or unlinked. Mapped or named Presence entries move to Occupancy with their IDs and sources preserved. Unused default Presence entities are removed.
 
 | Property | Accepted device classes or source domain | Unit or state |
 | --- | --- | --- |
@@ -77,11 +83,10 @@ Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity
 | Illuminance | `illuminance` | lx |
 | CO₂ | `carbon_dioxide` | ppm |
 | Energy consumption | `energy` | kWh |
-| Presence | `presence`, `occupancy`, `motion` | On or off |
 | Power | `power` | W |
 | Light | `light.*` | On or off |
 | Switch | `switch.*` | On or off |
-| TV | `media_player.*` | On, off, standby, idle, playing, paused or buffering |
+| Media | `media_player.*` | On, off, standby, idle, playing, paused or buffering |
 | Blind | `cover.*` | Open, closed, opening or closing, with optional position (%) |
 | Motion | `motion` | On or off |
 | Occupancy | `occupancy`, `presence`, `motion` | On or off |

@@ -1,5 +1,6 @@
 """Native room devices and entry lifecycle."""
 from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .templates import DOMAIN, VERSION
 from .panel import register, show_panel, hide_panel
@@ -40,12 +41,31 @@ async def async_unload_entry(hass, entry):
 
 
 async def async_migrate_entry(hass, entry):
-    if entry.version in (1, 2):
+    if entry.version in (1, 2, 3):
         options = dict(entry.options)
-        # v2 reused the original presence key for an extra occupancy slot.
-        named = dict(options.get("instances", {}))
-        if "presence" in named:
-            named["presence"] = {**named["presence"], "kind": "presence"}
+        # Preserve stable keys for mapped and explicitly named slots.
+        named = {k: dict(v) for k, v in options.get("instances", {}).items()}
+        if options.get("presence") and "presence" not in named:
+            label = "Ocupação" if hass.config.language.startswith("pt") else "Occupancy"
+            named["presence"] = {"kind": "presence", "name": label + " 2"}
+        elif "presence" not in named and not entry.data.get("panel"):
+            options.pop("presence", None)
+            registry = er.async_get(hass)
+            eid = registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.entry_id}_presence")
+            if eid:
+                registry.async_remove(eid)
+        used = {v["name"].casefold() for v in named.values() if v["kind"] == "occupancy"}
+        for item in named.values():
+            if item["kind"] != "presence":
+                continue
+            name = item["name"]
+            n = 2
+            while item["name"].casefold() in used:
+                item["name"] = f"{name} ({n})"
+                n += 1
+            used.add(item["name"].casefold())
+            item["kind"] = "occupancy"
+        if named:
             options["instances"] = named
         hass.config_entries.async_update_entry(entry, version=VERSION, options=options)
     return entry.version == VERSION

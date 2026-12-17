@@ -1,10 +1,10 @@
-"""Property catalog and additive room templates, schema v3."""
+"""Property catalog and additive room templates, schema v4."""
 from dataclasses import dataclass
 
 DOMAIN = "bastet_rooms"
-VERSION = 3
-MULTIPLE = ("presence", "motion", "occupancy", "window", "door", "power",
-            "energy", "light", "blind", "switch")
+VERSION = 4
+MULTIPLE = ("motion", "occupancy", "window", "door", "power",
+            "energy", "light", "blind", "switch", "tv")
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,6 @@ PROPERTIES = {
     "humidity": Property("humidity", "%"),
     "illuminance": Property("illuminance", "lx"),
     "co2": Property("carbon_dioxide", "ppm"),
-    "presence": Property("presence", alternatives=("occupancy", "motion")),
     "occupancy": Property("occupancy", alternatives=("presence", "motion")),
     "motion": Property("motion"),
     "window": Property("window", alternatives=("opening", "door")),

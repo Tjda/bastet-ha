@@ -152,10 +152,9 @@
         "door": "Door",
         "power": "Power",
         "light": "Light",
-        "tv": "TV and media",
+        "tv": "Media",
         "blind": "Blind",
         "switch": "Switch",
-        "presence": "Presence",
         "energy": "Energy consumption"
       }
     },
@@ -188,7 +187,7 @@
         "name": "Power"
       },
       "tv": {
-        "name": "TV",
+        "name": "Media",
         "state": {
           "on": "On",
           "off": "Off",
@@ -230,9 +229,6 @@
       },
       "switch": {
         "name": "Switch"
-      },
-      "presence": {
-        "name": "Presence"
       }
     }
   }

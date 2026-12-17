@@ -20,14 +20,14 @@ async def register(hass):
     await hass.http.async_register_static_paths([
         StaticPathConfig(URL, str(Path(__file__).with_name("panel.js")), False)
     ])
-    for command in (list_rooms, create_room, map_source, edit_instance, orientation):
+    for command in (list_rooms, create_room, map_source, edit_instance, room_area):
         ws.async_register_command(hass, command)
 
 
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.3", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.4", require_admin=True,
     )
 
 
@@ -47,8 +47,10 @@ def snapshot(hass):
             "id": entry.entry_id, "name": area.name if area else entry.title,
             "area": entry.data["area_id"], "kind": entry.data["room_type"],
             "openings": entry.data.get("openings", []),
+            "floor_area": entry.data.get("floor_area"),
             "properties": [{
                 "key": key, "kind": kind, "name": instance_name(entry, key),
+                "window": entry.options.get("instances", {}).get(key, {}).get("window"),
                 "multiple": kind in MULTIPLE, "domain": PROPERTIES[kind].domain,
                 "classes": PROPERTIES[kind].classes,
                 "source": next(iter(entry.options.get(key, [])), ""),
@@ -69,30 +71,29 @@ async def list_rooms(hass, connection, msg):
     connection.send_result(msg["id"], snapshot(hass))
 
 
-OPENING = vol.Schema({
-    vol.Required("name"): vol.All(str, vol.Length(max=80)),
+WINDOW = vol.Schema({
     vol.Required("direction"): vol.In(("", "N", "NE", "E", "SE", "S", "SW", "W", "NW")),
     vol.Required("glazing"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
 })
 
 
 @ws.websocket_command({
-    vol.Required("type"): "bastet_rooms/orientation",
+    vol.Required("type"): "bastet_rooms/room_area",
     vol.Required("room"): str,
-    vol.Required("openings"): [OPENING],
+    vol.Required("floor_area"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False))),
 })
 @ws.require_admin
 @ws.async_response
-async def orientation(hass, connection, msg):
+async def room_area(hass, connection, msg):
     entry = hass.config_entries.async_get_entry(msg["room"])
     if not entry or entry.domain != DOMAIN or entry.data.get("panel"):
         connection.send_error(msg["id"], "invalid_room", "Unknown room")
         return
-    openings = msg["openings"]
-    if any(o["glazing"] is not None and not isfinite(o["glazing"]) for o in openings):
-        connection.send_error(msg["id"], "invalid_area", "Invalid glazed area")
+    area = msg["floor_area"]
+    if area is not None and (not isfinite(area) or area <= 0):
+        connection.send_error(msg["id"], "invalid_area", "Invalid floor area")
         return
-    hass.config_entries.async_update_entry(entry, data={**entry.data, "openings": openings})
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "floor_area": area})
     connection.send_result(msg["id"], snapshot(hass))
 
 
@@ -143,6 +144,7 @@ async def map_source(hass, connection, msg):
     vol.Required("action"): vol.In(("add", "rename", "remove")),
     vol.Optional("name"): vol.All(str, vol.Length(max=80)),
     vol.Optional("source"): vol.All(str, vol.Length(min=1)),
+    vol.Optional("window"): WINDOW,
 })
 @ws.require_admin
 @ws.async_response
@@ -179,7 +181,14 @@ async def edit_instance(hass, connection, msg):
         ):
             connection.send_error(msg["id"], "invalid_name", "Enter a unique name")
             return
-        named[key] = {"kind": kind, "name": name}
+        item = {**named.get(key, {}), "kind": kind, "name": name}
+        if "window" in msg:
+            area = msg["window"]["glazing"]
+            if kind != "window" or (area is not None and (not isfinite(area) or area < 0)):
+                connection.send_error(msg["id"], "invalid_area", "Invalid glazing")
+                return
+            item["window"] = msg["window"]
+        named[key] = item
         if source:
             options[key] = [source]
     options["instances"] = named
