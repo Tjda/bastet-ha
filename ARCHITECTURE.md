@@ -6,10 +6,13 @@ An existing area's name, floor and icon stay under HA control. A live area
 selector discovers additions on the next flow. No background enrollment.
 Device area assignment is inherited by entities unless the user overrides it.
 
-## Schema v1
+## Schema v2
 Entry data holds area_id, room_type and optional icon. Options map property
-keys to ordered lists of source entity IDs (zero or one in v1).
-Template v1 extends base with additive property keys. Each definition specifies
+keys to ordered lists of source entity IDs (zero or one per instance).
+The instances map stores kind and name by stable key. Default slots retain
+their original keys. Extra slots use UUIDs. A mapped v1 presence slot keeps
+its key and becomes an occupancy instance. Names never determine unique IDs.
+Template v2 extends base with additive property keys. Each definition specifies
 platform, semantic class, allowed source classes, canonical unit and optional
 measurement state class. Never reuse retired keys. Migrate stored entries
 before changing semantics. Use HA's entity registry to disable properties.

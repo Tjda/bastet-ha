@@ -13,6 +13,12 @@ panel.hass={language:"pt",states,entities:{"sensor.t":{area_id:"s"}},
 areas:{s:{area_id:"s",name:"Quarto S",floor_id:"up"},a:{area_id:"a",name:"Sala",floor_id:"down"}},
 floors:{up:{floor_id:"up",name:"Piso 1",level:1},down:{floor_id:"down",name:"Piso 0",level:0}},
 formatEntityState:s=>s.state,callWS:async msg=>{
+  if(msg.type.endsWith("/instance")){
+    const props=data.rooms[0].properties;
+    if(msg.action==="add") props.push({...props[1],key:"extra",name:msg.name,entity:"binary_sensor.sofa",source:"binary_sensor.probe"});
+    if(msg.action==="rename") props.find(p=>p.key===msg.key).name=msg.name;
+    if(msg.action==="remove") props.pop();
+  }
   if(msg.type.endsWith("/create")){
     data.rooms.push({id:"1",name:msg.name,kind:msg.room_type,area:"s",properties:[
       {key:"temperature",domain:"sensor",classes:["temperature"],entity:"sensor.room",source:""}]});
@@ -88,6 +94,41 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   language("en");
   check(root.querySelector("h1").textContent==="Rooms","English overview");
   check(root.querySelector(".tile strong").textContent==="Sala","user area name");
+  language("pt");
+  data.rooms[0].properties.push({key:"occupancy",kind:"occupancy",multiple:true,
+    domain:"binary_sensor",classes:["occupancy"],entity:"binary_sensor.base",source:""});
+  states["binary_sensor.sofa"]={entity_id:"binary_sensor.sofa",attributes:{},state:"on"};
+  root.querySelector('[data-room="1"]').click();
+  const edit=async(action,name)=>{
+    root.querySelector('[data-key="extra"]')?.closest(".line").querySelector('[data-action="'+action+'"]')?.click();
+    if(!root.querySelector("dialog")) root.querySelector('[data-action="'+action+'"]').click();
+    const form=root.querySelector("dialog form");
+    if(name) form.elements.label.value=name;
+    form.requestSubmit();
+    await tick();
+  };
+  await edit("add","Sofá");
+  check(root.querySelector('[data-key="extra"]').textContent==="Ocupado","occupied");
+  await edit("rename","Sofá grande");
+  check(root.querySelector('[data-key="extra"]').parentNode.textContent.includes("Sofá grande"),"rename");
+  states["binary_sensor.sofa"].state="off";
+  panel.updateValues();
+  check(root.querySelector('[data-key="extra"]').textContent==="Livre","clear");
+  await edit("remove");
+  check(!root.querySelector('[data-key="extra"]'),"removed");
+  for(const [kind,domain,value] of [["light","light","on"],["tv","media_player","playing"],["blind","cover","open"]]){
+    const source=domain+".test",entity="sensor.room_"+kind;
+    states[source]={entity_id:source,attributes:{},state:value};
+    states[entity]={entity_id:entity,attributes:kind==="blind"?{current_position:45}:{},state:value};
+    data.rooms[0].properties.push({key:kind,kind,domain,classes:[],multiple:kind!=="tv",entity,source});
+    panel.render();
+    const out=root.querySelector('[data-key="'+kind+'"]');
+    const line=out.closest(".line");
+    check(out.textContent===({light:"Acesa",tv:"playing",blind:"open · 45%"}[kind]),kind+" reading");
+    line.querySelector("input").focus();
+    check(line.querySelector('[data-id="'+source+'"]'),kind+" domain");
+    check(!line.querySelector('[data-id="sensor.t"]'),kind+" rejects temperature");
+  }
   document.title="PASS";
 })();
 </script>

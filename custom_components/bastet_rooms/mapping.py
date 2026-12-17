@@ -11,10 +11,10 @@ def compatible(hass, spec, entity_id):
     registered = er.async_get(hass).async_get(entity_id)
     state = hass.states.get(entity_id)
     return (
-        entity_id.startswith(spec.platform + ".")
+        entity_id.startswith(spec.domain + ".")
         and not (registered and registered.platform == DOMAIN)
         and state is not None
-        and state.attributes.get("device_class") in spec.classes
+        and (not spec.classes or state.attributes.get("device_class") in spec.classes)
     )
 
 
@@ -29,6 +29,8 @@ def resolve(hass, spec, sources):
         return None, "unknown"
     if not compatible(hass, spec, source):
         return None, "degraded"
+    if spec.states:
+        return (state.state, "available") if state.state in spec.states else (None, "degraded")
     if not spec.unit:
         if state.state in ("on", "off"):
             return state.state == "on", "available"

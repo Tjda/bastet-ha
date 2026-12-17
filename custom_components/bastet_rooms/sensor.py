@@ -9,7 +9,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class Measurement(RoomProperty, SensorEntity):
-    _attr_state_class = SensorStateClass.MEASUREMENT
+    def __init__(self, entry, key, kind):
+        super().__init__(entry, key, kind)
+        if self.spec.states:
+            self._attr_options = list(self.spec.states)
+            self._attr_translation_key = kind
+        else:
+            self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
     def native_unit_of_measurement(self):

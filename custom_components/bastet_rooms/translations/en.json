@@ -88,6 +88,48 @@
         "data": {
           "source": "Source"
         }
+      },
+      "source_standby": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Standby\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_idle": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Idle\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_playing": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Playing\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_paused": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Paused\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_buffering": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Buffering\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_opening": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Opening\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_closing": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Closing\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
       }
     },
     "error": {
@@ -104,12 +146,14 @@
         "humidity": "Humidity",
         "illuminance": "Illuminance",
         "co2": "CO₂",
-        "presence": "Presence",
         "motion": "Motion",
         "occupancy": "Occupancy",
         "window": "Window",
         "door": "Door",
-        "power": "Power"
+        "power": "Power",
+        "light": "Light",
+        "tv": "TV",
+        "blind": "Blind"
       }
     },
     "room_type": {
@@ -139,12 +183,30 @@
       },
       "power": {
         "name": "Power"
+      },
+      "tv": {
+        "name": "TV",
+        "state": {
+          "on": "On",
+          "off": "Off",
+          "standby": "Standby",
+          "idle": "Idle",
+          "playing": "Playing",
+          "paused": "Paused",
+          "buffering": "Buffering"
+        }
+      },
+      "blind": {
+        "name": "Blind",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "opening": "Opening",
+          "closing": "Closing"
+        }
       }
     },
     "binary_sensor": {
-      "presence": {
-        "name": "Presence"
-      },
       "motion": {
         "name": "Motion"
       },
@@ -156,6 +218,9 @@
       },
       "door": {
         "name": "Door"
+      },
+      "light": {
+        "name": "Light"
       }
     }
   }

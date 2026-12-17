@@ -8,7 +8,7 @@ from homeassistant.helpers import entity_registry as er, floor_registry as fr
 from homeassistant.helpers import selector as sel
 
 from .mapping import compatible, resolve
-from .templates import DOMAIN, PROPERTIES, TEMPLATES, VERSION, keys
+from .templates import DOMAIN, PROPERTIES, TEMPLATES, VERSION, instance_name, instances
 
 
 def choices(values, key):
@@ -80,12 +80,17 @@ class MappingFlow(config_entries.OptionsFlowWithReload):
             self.key = user_input["property"]
             return await self.async_step_source()
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
-            vol.Required("property"): choices(keys(self.config_entry.data["room_type"]), "property")
+            vol.Required("property"): choices([
+                {"value": key, "label": instance_name(self.config_entry, key)}
+                if instance_name(self.config_entry, key) else {"value": key, "label": kind}
+                for key, kind in instances(self.config_entry).items()
+            ], "property")
         }))
 
     async def async_step_source(self, user_input=None):
         entry = self.config_entry
-        spec = PROPERTIES[self.key]
+        kind = instances(entry)[self.key]
+        spec = PROPERTIES[kind]
         options = dict(entry.options)
         current = options.get(self.key, [])
         errors = {}
@@ -106,14 +111,17 @@ class MappingFlow(config_entries.OptionsFlowWithReload):
             if (item.area_id or (device and device.area_id)) == entry.data["area_id"]:
                 if compatible(self.hass, spec, item.entity_id):
                     nearby.append(item.entity_id)
-        selector = sel.EntitySelector({"domain": spec.platform,
-            "device_class": spec.classes, "exclude_entities": excluded})
+        selector = sel.EntitySelector({"domain": spec.domain,
+            **({"device_class": spec.classes} if spec.classes else {}),
+            "exclude_entities": excluded})
         field = vol.Optional("source", description={"suggested_value": current[0]}
                              if current else {})
         value, status = resolve(self.hass, spec, current)
         # HA translates the step in the requesting user's browser.
-        if isinstance(value, bool):
-            if self.key in ("door", "window"):
+        if spec.states and status == "available":
+            status = value
+        elif isinstance(value, bool):
+            if kind in ("door", "window"):
                 status = "open" if value else "closed"
             else:
                 status = "on" if value else "off"
@@ -133,3 +141,10 @@ class MappingFlow(config_entries.OptionsFlowWithReload):
     async_step_source_off = async_step_source
     async_step_source_open = async_step_source
     async_step_source_closed = async_step_source
+    async_step_source_opening = async_step_source
+    async_step_source_closing = async_step_source
+    async_step_source_standby = async_step_source
+    async_step_source_idle = async_step_source
+    async_step_source_playing = async_step_source
+    async_step_source_paused = async_step_source
+    async_step_source_buffering = async_step_source

@@ -88,6 +88,48 @@
         "data": {
           "source": "Fonte"
         }
+      },
+      "source_standby": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Em espera\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_idle": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Inativa\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_playing": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · A reproduzir\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_paused": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Em pausa\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_buffering": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · A carregar\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_opening": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · A abrir\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_closing": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · A fechar\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
       }
     },
     "error": {
@@ -104,12 +146,14 @@
         "humidity": "Humidade",
         "illuminance": "Iluminância",
         "co2": "CO₂",
-        "presence": "Presença",
         "motion": "Movimento",
         "occupancy": "Ocupação",
         "window": "Janela",
         "door": "Porta",
-        "power": "Potência"
+        "power": "Potência",
+        "light": "Luz",
+        "tv": "TV",
+        "blind": "Persiana"
       }
     },
     "room_type": {
@@ -139,12 +183,30 @@
       },
       "power": {
         "name": "Potência"
+      },
+      "tv": {
+        "name": "TV",
+        "state": {
+          "on": "Ligada",
+          "off": "Desligada",
+          "standby": "Em espera",
+          "idle": "Inativa",
+          "playing": "A reproduzir",
+          "paused": "Em pausa",
+          "buffering": "A carregar"
+        }
+      },
+      "blind": {
+        "name": "Persiana",
+        "state": {
+          "open": "Aberta",
+          "closed": "Fechada",
+          "opening": "A abrir",
+          "closing": "A fechar"
+        }
       }
     },
     "binary_sensor": {
-      "presence": {
-        "name": "Presença"
-      },
       "motion": {
         "name": "Movimento"
       },
@@ -156,6 +218,9 @@
       },
       "door": {
         "name": "Porta"
+      },
+      "light": {
+        "name": "Luz"
       }
     }
   }

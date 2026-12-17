@@ -2,7 +2,7 @@
 from homeassistant.helpers import entity_registry as er
 
 from .mapping import resolve
-from .templates import PROPERTIES, keys
+from .templates import PROPERTIES, instances
 
 
 async def async_get_config_entry_diagnostics(hass, entry):
@@ -10,8 +10,8 @@ async def async_get_config_entry_diagnostics(hass, entry):
         return {"panel": True}
     registry = er.async_get(hass)
     result = {}
-    for key in keys(entry.data["room_type"]):
-        spec = PROPERTIES[key]
+    for key, kind in instances(entry).items():
+        spec = PROPERTIES[kind]
         uid = f"{entry.entry_id}_{key}"
         eid = registry.async_get_entity_id(spec.platform, entry.domain, uid)
         result[key] = ("disabled" if eid and registry.async_get(eid).disabled

@@ -1,5 +1,10 @@
 const messages = {
   "en": {
+    "light": "Light",
+    "tv": "TV",
+    "blind": "Blind",
+    "lit": "On",
+    "unlit": "Off",
     "living_room": "Living room",
     "bedroom": "Bedroom",
     "kitchen": "Kitchen",
@@ -10,7 +15,15 @@ const messages = {
     "humidity": "Humidity",
     "illuminance": "Illuminance",
     "co2": "CO₂",
-    "presence": "Presence",
+    "add": "Add",
+    "rename": "Rename",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "save": "Save",
+    "invalid_name": "Choose a different, non-empty name for this property.",
+    "confirm": "This removes the room entity and its mapping. The physical sensor will remain.",
+    "occupied": "Occupied",
+    "clear": "Unoccupied",
     "motion": "Motion",
     "occupancy": "Occupancy",
     "window": "Window",
@@ -44,6 +57,11 @@ const messages = {
     "unknown": "Unknown"
   },
   "pt": {
+    "light": "Luz",
+    "tv": "TV",
+    "blind": "Persiana",
+    "lit": "Acesa",
+    "unlit": "Apagada",
     "living_room": "Sala",
     "bedroom": "Quarto",
     "kitchen": "Cozinha",
@@ -54,7 +72,15 @@ const messages = {
     "humidity": "Humidade",
     "illuminance": "Iluminância",
     "co2": "CO₂",
-    "presence": "Presença",
+    "add": "Adicionar",
+    "rename": "Renomear",
+    "remove": "Remover",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "invalid_name": "Escolha um nome diferente e não vazio para esta propriedade.",
+    "confirm": "A entidade da divisão e a associação serão removidas. O sensor físico será mantido.",
+    "occupied": "Ocupado",
+    "clear": "Livre",
     "motion": "Movimento",
     "occupancy": "Ocupação",
     "window": "Janela",
@@ -114,6 +140,13 @@ h1{font-size:26px;margin:12px 0}p,small{color:var(--secondary-text-color);line-h
 .results [role=option]{cursor:pointer}.results [role=option]:hover,.results [aria-selected=true]{background:var(--secondary-background-color);color:var(--primary-color)}
 .results b{display:block;font-size:13px;color:var(--secondary-text-color)}
 .tile{text-align:left}.tile strong{display:block;font-size:20px;margin:12px 0 6px}
+.group{display:flex;align-items:center;justify-content:space-between;margin:20px 0 0;gap:12px;font-size:18px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.actions button,.group button{font-size:14px;padding:7px 10px;color:var(--primary-color)}
+.actions button{border:0;padding:4px 0}.actions [data-action=remove]{color:var(--error-color)}
+.reading{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere}
+dialog{width:min(420px,92vw);padding:0;border:none;border-radius:20px;background:var(--card-background-color);color:var(--primary-text-color)}
+dialog form{margin:0}dialog::backdrop{background:#0007}dialog h2{margin:0;overflow-wrap:anywhere}
 form{max-width:550px;margin:20px auto}label{display:grid;gap:8px;margin:18px 0}
 .line{display:grid;grid-template-columns:1fr 1.6fr;min-width:0;padding:16px 0;border-bottom:1px solid var(--divider-color)}
 .line:last-child{border:0}.line>*{min-width:0}output{color:var(--primary-color);display:block;margin:5px 0}
@@ -236,17 +269,56 @@ class BastetHomes extends HTMLElement {
   }
   detail(view,room) {
     const t=this.t.bind(this), h=this.h;
-    const labels=room.properties.map(p=>t(p.key));
+    const labels=room.properties.map(p=>esc(p.name||t(p.kind||p.key)));
+    const action=(a,i)=>`<button data-index="${i}" data-action="${a}">${a==="add"?"＋ ":""}${t(a)}</button>`;
     view.innerHTML=`<p>${t("instructions")}</p><section>`+
-      room.properties.map((p,i)=>`<div class="line"><div><strong>${labels[i]}</strong>
-        <output data-key="${p.key}"></output><small>${esc(p.entity)}</small></div>
+      room.properties.map((p,i)=>`
+        ${p.multiple && p.key===p.kind?`<h2 class="group">${t(p.kind)}${action("add",i)}</h2>`:""}
+        <div class="line"><div><div class="reading"><strong>${labels[i]}:</strong>
+        <output data-key="${p.key}"></output></div><small>${esc(p.entity)}</small>
+        ${p.multiple?`<div class="actions">${action("rename",i)}${p.key!==p.kind?action("remove",i):""}</div>`:""}</div>
         <div class="picker"><input type="search" role="combobox" autocomplete="off" spellcheck="false"
           aria-label="${labels[i]}" aria-autocomplete="list" aria-expanded="false" aria-controls="list-${i}"
           placeholder="${t("search")}">
           <div class="results" role="listbox" id="list-${i}" hidden></div></div></div>`
       ).join("")+"</section>";
     view.querySelectorAll(".picker").forEach((box,i)=>this.picker(box,room,room.properties[i]));
+    view.querySelectorAll("[data-action]").forEach(button=>button.onclick=()=>
+      this.edit(room,room.properties[button.dataset.index],button.dataset.action));
     this.updateValues();
+  }
+  edit(room,p,action) {
+    const t=this.t.bind(this), remove=action==="remove";
+    const dialog=document.createElement("dialog");
+    const title=action==="add"?t(p.kind):p.name||t(p.kind);
+    dialog.innerHTML=`<form><h2>${t(action)} · ${esc(title)}</h2>
+      ${remove?`<p>${t("confirm")}</p>`:`<label>${t("name")}<input name="label" required maxlength="80"
+        autofocus value="${esc(action==="rename"?title:"")}"></label>`}
+      <p role="alert"></p><nav><button type="button">${t("cancel")}</button>
+      <button class="primary">${t(remove?"remove":"save")}</button></nav></form>`;
+    this.root.append(dialog);
+    dialog.onclose=()=>dialog.remove();
+    dialog.querySelector("button").onclick=()=>dialog.close();
+    const form=dialog.querySelector("form");
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const name=form.elements.label?.value.trim()||"";
+      const alert=dialog.querySelector("[role=alert]");
+      if(!remove&&!name) {alert.textContent=t("invalid_name");return;}
+      const busy=value=>form.querySelectorAll("button,input").forEach(el=>el.disabled=value);
+      busy(true);
+      dialog.oncancel=e=>e.preventDefault();
+      try {
+        this.data=await this.call("instance",{room:room.id,key:p.key,action,name});
+        dialog.close();
+        this.render();
+      } catch(error) {
+        busy(false);
+        dialog.oncancel=null;
+        alert.textContent=t(["invalid_name","reload_failed"].includes(error.code)?error.code:"saveError");
+      }
+    };
+    dialog.showModal();
   }
   picker(box,room,p) {
     const input=box.querySelector("input"), list=box.querySelector(".results");
@@ -260,7 +332,8 @@ class BastetHomes extends HTMLElement {
       items=[];
       for(const state of Object.values(h.states)) {
         const id=state.entity_id;
-        if(excluded.has(id)||!id.startsWith(p.domain+".")||!p.classes.includes(state.attributes.device_class)) continue;
+        if(excluded.has(id)||!id.startsWith(p.domain+".")||
+          (p.classes.length&&!p.classes.includes(state.attributes.device_class))) continue;
         const entity=h.entities?.[id];
         const area=entity?.area_id||h.devices?.[entity?.device_id]?.area_id;
         const name=state.attributes.friendly_name||id;
@@ -346,11 +419,15 @@ class BastetHomes extends HTMLElement {
       const out=this.root.querySelector('[data-key="'+p.key+'"]');
       if(!out) continue;
       const s=this.h.states[p.entity];
-      const text=!p.source?this.t("unassigned"):
+      let text=!p.source?this.t("unassigned"):
         !s||s.state==="unavailable"?this.t("unavailable"):
         s.attributes?.source_status==="degraded"?this.t("degraded"):
         s.state==="unknown"?this.t("unknown"):
+        p.kind==="occupancy"?this.t(s.state==="on"?"occupied":"clear"):
+        p.kind==="light"?this.t(s.state==="on"?"lit":"unlit"):
         this.h.formatEntityState(s);
+      if(p.kind==="blind" && p.source && Number.isFinite(s?.attributes?.current_position)
+          && !["unknown","unavailable"].includes(s.state)) text+=" · "+s.attributes.current_position+"%";
       if(out.textContent!==text) out.textContent=text;
     }
   }

@@ -6,7 +6,7 @@ Suppose your bedroom fan turns on when the temperature rises above 25 °C. Point
 
 ## How it works
 
-The **Bastet Homes** sidebar starts empty on a fresh installation. When you create a room, Bastet creates a native Home Assistant area or links an existing one. It adds a virtual device to that area and creates ten entities. You choose which sensor supplies each reading.
+The **Bastet Homes** sidebar starts empty on a fresh installation. When you create a room, Bastet creates a native Home Assistant area or links an existing one. It adds a virtual device to that area and creates twelve initial entities. You choose which sensor supplies each reading.
 
 | Room entity | Example source | What happens when you change the source |
 | --- | --- | --- |
@@ -54,16 +54,24 @@ Search ignores capitalization and accents. You can enter words in any order, use
 
 ## Supported rooms and properties
 
-Living rooms, bedrooms, kitchens, bathrooms, offices, and garages currently share the same ten properties. Each property accepts one source. The selector checks the source's Home Assistant domain and device class.
+Living rooms, bedrooms, kitchens, bathrooms, offices, and garages share twelve property types. Each entity accepts one source. The selector checks the source's Home Assistant domain and, for sensors, its device class.
 
-| Property | Accepted device classes | Unit or state |
+**Motion, occupancy, window, door, light, blind and power** each support multiple named entities. For example, rename the first occupancy entry to **Sofa**, then select **Add** in the occupancy section and name the second entry **Armchair**. Assign a sensor to each. Both report independently. Power readings also stay separate.
+
+Choose a light for each lamp, a cover for each blind and one media player for the room's TV. These entities report state only. Use the original Home Assistant entities to control the devices. Blind position is shown only when the source reports it.
+
+Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity and mapping. The first entry can be renamed or unlinked. Upgrading from 0.2.1 moves a mapped Presence entity to Occupancy with its existing ID and removes unused Presence entities.
+
+| Property | Accepted device classes or source domain | Unit or state |
 | --- | --- | --- |
 | Temperature | `temperature` | °C |
 | Humidity | `humidity` | % |
 | Illuminance | `illuminance` | lx |
 | CO₂ | `carbon_dioxide` | ppm |
 | Power | `power` | W |
-| Presence | `presence`, `occupancy` | On or off |
+| Light | `light.*` | On or off |
+| TV | `media_player.*` | On, off, standby, idle, playing, paused or buffering |
+| Blind | `cover.*` | Open, closed, opening or closing, with optional position (%) |
 | Motion | `motion` | On or off |
 | Occupancy | `occupancy`, `presence`, `motion` | On or off |
 | Window | `window`, `opening`, `door` | Open or closed |
@@ -73,7 +81,7 @@ Bastet converts supported temperature and power units to °C and W before Home A
 
 ## Troubleshooting
 
-An unassigned thermometer reports `unknown`. An unassigned presence sensor also reports `unknown`, so an automation can distinguish missing information from an empty room.
+An unassigned thermometer reports `unknown`. An unassigned occupancy sensor also reports `unknown`, so an automation can distinguish missing information from an empty room.
 
 | What you see | What to check |
 | --- | --- |

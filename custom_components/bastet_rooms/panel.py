@@ -1,5 +1,6 @@
 """Admin-only sidebar and local room management API."""
 from pathlib import Path
+from uuid import uuid4
 
 import voluptuous as vol
 
@@ -8,7 +9,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from .mapping import compatible
-from .templates import DOMAIN, PROPERTIES, TEMPLATES, keys
+from .templates import DOMAIN, MULTIPLE, PROPERTIES, TEMPLATES, instance_name, instances
 
 PATH = "bastet-homes"
 URL = "/bastet-homes-assets/panel.js"
@@ -18,14 +19,14 @@ async def register(hass):
     await hass.http.async_register_static_paths([
         StaticPathConfig(URL, str(Path(__file__).with_name("panel.js")), False)
     ])
-    for command in (list_rooms, create_room, map_source):
+    for command in (list_rooms, create_room, map_source, edit_instance):
         ws.async_register_command(hass, command)
 
 
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.1", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.2", require_admin=True,
     )
 
 
@@ -45,13 +46,14 @@ def snapshot(hass):
             "id": entry.entry_id, "name": area.name if area else entry.title,
             "area": entry.data["area_id"], "kind": entry.data["room_type"],
             "properties": [{
-                "key": key, "domain": PROPERTIES[key].platform,
-                "classes": PROPERTIES[key].classes,
+                "key": key, "kind": kind, "name": instance_name(entry, key),
+                "multiple": kind in MULTIPLE, "domain": PROPERTIES[kind].domain,
+                "classes": PROPERTIES[kind].classes,
                 "source": next(iter(entry.options.get(key, [])), ""),
                 "entity": registry.async_get_entity_id(
-                    PROPERTIES[key].platform, DOMAIN, f"{entry.entry_id}_{key}"
+                    PROPERTIES[kind].platform, DOMAIN, f"{entry.entry_id}_{key}"
                 ),
-            } for key in keys(entry.data["room_type"])],
+            } for key, kind in instances(entry).items()],
         })
     return {"rooms": rooms, "excluded": [
         item.entity_id for item in registry.entities.values() if item.platform == DOMAIN
@@ -88,7 +90,7 @@ async def create_room(hass, connection, msg):
 
 @ws.websocket_command({
     vol.Required("type"): "bastet_rooms/map",
-    vol.Required("room"): str, vol.Required("key"): vol.In(PROPERTIES),
+    vol.Required("room"): str, vol.Required("key"): str,
     vol.Required("source"): str,
 })
 @ws.require_admin
@@ -98,13 +100,62 @@ async def map_source(hass, connection, msg):
     entry = entries.async_get_entry(msg["room"])
     key, source = msg["key"], msg["source"]
     if (not entry or entry.domain != DOMAIN or entry.data.get("panel")
-            or key not in keys(entry.data["room_type"])
-            or (source and not compatible(hass, PROPERTIES[key], source))):
+            or key not in instances(entry)
+            or (source and not compatible(hass, PROPERTIES[instances(entry)[key]], source))):
         connection.send_error(msg["id"], "invalid_source", "Check room and source")
         return
     options = {**entry.options, key: [source] if source else []}
+    await save(hass, connection, msg, entry, options)
+
+
+@ws.websocket_command({
+    vol.Required("type"): "bastet_rooms/instance",
+    vol.Required("room"): str, vol.Required("key"): str,
+    vol.Required("action"): vol.In(("add", "rename", "remove")),
+    vol.Optional("name"): vol.All(str, vol.Length(max=80)),
+})
+@ws.require_admin
+@ws.async_response
+async def edit_instance(hass, connection, msg):
+    entry = hass.config_entries.async_get_entry(msg["room"])
+    key, action = msg["key"], msg["action"]
+    if not entry or entry.domain != DOMAIN or entry.data.get("panel"):
+        connection.send_error(msg["id"], "invalid_room", "Unknown room")
+        return
+    kind = instances(entry).get(key)
+    if kind not in MULTIPLE or (action == "remove" and key == kind):
+        connection.send_error(msg["id"], "invalid_property", "Invalid property")
+        return
+    options = dict(entry.options)
+    named = dict(options.get("instances", {}))
+    removed = None
+    if action == "remove":
+        named.pop(key)
+        options.pop(key, None)
+        removed = er.async_get(hass).async_get_entity_id(
+            PROPERTIES[kind].platform, DOMAIN, f"{entry.entry_id}_{key}"
+        )
+    else:
+        name = msg.get("name", "").strip()
+        if action == "add":
+            key = uuid4().hex
+        if not name or any(
+            k != key and v["kind"] == kind and v["name"].casefold() == name.casefold()
+            for k, v in named.items()
+        ):
+            connection.send_error(msg["id"], "invalid_name", "Enter a unique name")
+            return
+        named[key] = {"kind": kind, "name": name}
+    options["instances"] = named
+    await save(hass, connection, msg, entry, options, removed)
+
+
+async def save(hass, connection, msg, entry, options, removed=None):
+    entries = hass.config_entries
     if entries.async_update_entry(entry, options=options):
         if not await entries.async_reload(entry.entry_id):
             connection.send_error(msg["id"], "reload_failed", "Reload failed")
             return
+    if removed and er.async_get(hass).async_get(removed):
+        er.async_get(hass).async_remove(removed)
     connection.send_result(msg["id"], snapshot(hass))

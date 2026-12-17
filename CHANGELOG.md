@@ -1,3 +1,10 @@
+# 0.2.2
+Track named lights and blinds plus one TV per room. Display blind position
+when reported by the cover.
+Add named motion, occupancy, window, door and power entities per room.
+Mapped presence entities migrate to occupancy while retaining their IDs.
+Unmapped presence entities are removed.
+
 # 0.2.1
 The sidebar follows each user's Home Assistant language, with European
 Portuguese translations and English fallback. The options flow now displays
