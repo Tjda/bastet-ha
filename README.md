@@ -1,6 +1,6 @@
 # Bastet Homes
 
-[Release 0.2.7](https://github.com/Tjda/bastet-ha/releases/tag/0.2.7) · [Upgrade notes](#helper-ids-and-upgrades) · [Docker preview](tests/preview/README.md)
+[Release 0.2.8](https://github.com/Tjda/bastet-ha/releases/tag/0.2.8) · [Upgrade notes](#helper-ids-and-upgrades) · [Docker preview](tests/preview/README.md)
 
 Bastet Homes is a local Home Assistant integration that gives each room a stable set of sensors. You can set up your home before you own any devices, then connect physical sensors as you install them.
 
@@ -44,16 +44,16 @@ The internal domain is still `bastet_rooms`. If you are upgrading from Bastet Ro
 2. Open **Bastet Homes → Create room**. If the sidebar item is missing, refresh the page.
 3. Enter **Main Bedroom**, choose **Bedroom**, and optionally select a floor. If the area already exists, select it from the area list.
 4. Select **Create room**. You can leave every property unassigned.
-5. Under **Temperature**, type part of a thermometer's name or entity ID. Compatible sensors in the same area appear first. Select a result to save, or press Enter when only one match remains.
+5. Expand **Ambient**. Under **Temperature**, type part of a thermometer's name or entity ID. Compatible sensors in the same area appear first. Select a result or press Enter when only one match remains, then select **Save**.
 6. Open **Developer Tools → States** and search for `_main_bedroom`. Use the actual entity IDs shown there in your automations. Home Assistant may add a suffix if an ID is already taken.
 
 The sidebar groups rooms by Home Assistant floor, lowest level first. Rooms without an assigned floor appear under **No floor**. To move a room, change its area's floor in Home Assistant.
 
 Search ignores capitalization and accents. You can enter words in any order, use the arrow keys to highlight a match, and press Enter to select it. Press Escape to cancel. To replace a source, select another one in the same row. Saving a change briefly reloads that room.
 
-## Living room editor
+## Room editor
 
-Choose **Living room** as the room type. The room name can be anything. All five groups start collapsed. Expand individual groups or use the header menu. Select **Add another** for an additional named row. Use **×** to clear a source. The single **Save** button appears when you make changes. Save before leaving the room.
+All six room types use the same editor. All five groups start collapsed. Expand individual groups or use the header menu. Select **Add another** for an additional named row. Use **×** to clear a source. The single **Save** button appears when you make changes. Save before leaving the room.
 
 | Group | What to configure |
 | --- | --- |
@@ -72,9 +72,9 @@ Choose **Living room** as the room type. The room name can be anything. All five
 
 Bastet reports state. Use the original entities to control devices. A switch paired with a light is a stored reference. Only paired blinds generate an additional child helper.
 
-### Other room types
+### Existing configurations
 
-Bedrooms, kitchens, bathrooms, offices and garages use the original editor. Selecting a source saves that mapping immediately. Use **Unlink** to disconnect it. Repeatable properties have a trailing blank row. Switches and blinds have separate sections within Structures. The legacy opening picker lets you copy earlier window measurements.
+If you previously configured a standalone blind or switch, expand **Previous standalone links** in **Structures** to review it. Bastet does not guess which window or light it belongs to. The legacy opening picker lets you copy earlier window measurements.
 
 ## Helper IDs and upgrades
 

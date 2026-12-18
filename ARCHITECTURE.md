@@ -1,4 +1,4 @@
-# Bastet Homes 0.2.7
+# Bastet Homes 0.2.8
 One panel entry registers the admin sidebar. Each enrolled native area has a separate entry. The local WebSocket handlers validate admin access and sources. The panel submits room creation through an import flow. The area ID prevents duplicate enrollment.
 The immutable entry ID identifies the device. Entity unique IDs append a stable
 property key. The entity registry tracks public IDs separately from unique IDs.
@@ -9,10 +9,9 @@ Device area assignment is inherited by entities unless the user overrides it.
 ## Schema v4
 Entry data holds area_id, room_type and optional icon. Options map property
 keys to ordered lists of source entity IDs (zero or one per instance).
-The living room editor stages changes locally. Its admin-only `bastet_rooms/save_living`
+The shared editor for all six room types stages changes locally. Its admin-only `bastet_rooms/save_living`
 handler validates the batch before updating entry data and options and reloading
-the room. The response is a fresh snapshot. Other editors use `map`,
-`instance` and `room_area` with immediate writes.
+the room. The response is a fresh snapshot. Keep the original command name for compatibility. Older clients may still use `map`, `instance` and `room_area`.
 
 The instances map stores kind and name by stable key. Default slots retain
 their original keys. Extra slots use UUIDs. A mapped v1 presence slot keeps
@@ -23,7 +22,7 @@ platform, semantic class, allowed source classes, canonical unit and optional
 measurement state class. Never reuse retired keys. Migrate stored entries
 before changing semantics. Use HA's entity registry to disable properties.
 
-## Living room contracts
+## Shared editor contracts
 
 - `panel.js` merges power and energy into one meter list. New meters infer the source class. Existing keys retain their units. Priority is stored per instance.
 - A light's `switch` is a reference. A window's `window` object stores `direction`, `glazing`, `u_value` and `blind`. The last field contains the cover source ID.

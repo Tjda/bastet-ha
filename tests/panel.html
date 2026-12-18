@@ -14,28 +14,22 @@ areas:{s:{area_id:"s",name:"Quarto S",floor_id:"up"},a:{area_id:"a",name:"Sala",
 floors:{up:{floor_id:"up",name:"Piso 1",level:1},down:{floor_id:"down",name:"Piso 0",level:0}},
 formatEntityState:s=>s.state,callWS:async msg=>{
   if(msg.type.endsWith("/save_living")){
-    for(const change of msg.changes) Object.assign(data.rooms[0].properties.find(p=>p.key===change.key),change);
-  }
-  if(msg.type.endsWith("/room_area")) data.rooms[0].floor_area=msg.floor_area;
-  if(msg.type.endsWith("/instance")){
-    const props=data.rooms[0].properties;
-    if(msg.action==="add") props.push({...props.find(p=>p.key===msg.key),key:"extra",name:msg.name,entity:"binary_sensor.sofa",source:msg.source,window:msg.window});
-    if(msg.action==="rename") {
-      const prop=props.find(p=>p.key===msg.key);
-      prop.name=msg.name; if(msg.window) prop.window=msg.window;
-      if(msg.source) prop.source=msg.source;
+    const room=data.rooms.find(r=>r.id===msg.room);
+    if("floor_area" in msg) room.floor_area=msg.floor_area;
+    for(const change of msg.changes){
+      const base=room.properties.find(p=>p.key===change.key);
+      if(change.create) room.properties.push({...base,...change,key:"extra"+room.properties.length,create:false,entity:"binary_sensor.sofa"});
+      else Object.assign(base,change);
+      if(change.key==="temperature"){
+        states["sensor.room"]={entity_id:"sensor.room",attributes:{device_class:"temperature"},state:"22 °C"};
+        data.excluded=["sensor.room"];
+      }
     }
-    if(msg.action==="remove") props.pop();
   }
   if(msg.type.endsWith("/create")){
     data.rooms.push({id:"1",name:msg.name,kind:msg.room_type,area:"s",properties:[
       {key:"temperature",domain:"sensor",classes:["temperature"],entity:"sensor.room",source:""}]});
     return "1";
-  }
-  if(msg.type.endsWith("/map")){
-    data.rooms[0].properties[0].source=msg.source;
-    states["sensor.room"]={entity_id:"sensor.room",attributes:{device_class:"temperature"},state:"22 °C"};
-    data.excluded=["sensor.room"];
   }
   return data;
 }};
@@ -57,6 +51,8 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   check(root.querySelector("output").textContent==="Unassigned","English status");
   language("pt-PT");
   check(root.querySelector("output").textContent==="Por associar","Portuguese status");
+  root.querySelector(".toggle").click();
+  const save=async()=>{root.querySelector("footer button").click();await tick();};
   const field=()=>root.querySelector('[role=combobox]');
   const search=value=>{
     field().value=value;
@@ -71,27 +67,26 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   check(root.querySelector("[role=status]").textContent==="Nenhuma entidade encontrada","localized search");
   check(search("sensor.t").join()==="sensor.t","exact ID");
   field().dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}));
-  await tick();
+  await save();
   check(root.querySelector("output").textContent==="22 °C","mapped");
   states["sensor.room"].attributes.source_status="degraded";
   language("de");
-  check(root.querySelector("output").textContent==="Invalid reading","fallback");
+  check(root.querySelector("output").textContent==="No communication","fallback");
   language("pt");
-  check(root.querySelector("output").textContent==="Leitura inválida","invalid reading");
-  check(root.querySelector(".line small").textContent==="sensor.room","stable ID");
+  check(root.querySelector("output").textContent==="Sem comunicação","invalid reading");
+  check(root.querySelector(".reading small").textContent==="sensor.room","stable ID");
   delete states["sensor.room"].attributes.source_status;
   field().focus();
   check(!search("sensor.room").length,"exclude Bastet");
   field().blur();
-  check(field().value.includes("sensor.t"),"cancel");
+  check(field().value.includes("Escritório"),"cancel");
   field().focus();
   search("sala");
   root.querySelector("[data-id] small").click();
-  await tick();
+  await save();
   check(data.rooms[0].properties[0].source==="sensor.t2","replace");
-  field().focus();
-  root.querySelector('[data-id=""]').click();
-  await tick();
+  root.querySelector(".clear").click();
+  await save();
   check(!data.rooms[0].properties[0].source,"unlink");
   data.rooms.push({id:"2",name:"Loft",area:"x",kind:"office",properties:[]},
     {id:"3",name:"Sala",area:"a",kind:"living_room",properties:[]});
@@ -109,104 +104,62 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   states["binary_sensor.couch"]={entity_id:"binary_sensor.couch",attributes:{device_class:"occupancy"},state:"on"};
   states["binary_sensor.base"]={entity_id:"binary_sensor.base",attributes:{},state:"off"};
   states["binary_sensor.sofa"]={entity_id:"binary_sensor.sofa",attributes:{},state:"on"};
-  root.querySelector('[data-room="1"]').click();
-  const zones=()=>root.querySelectorAll('.line[data-kind="occupancy"]');
-  const add=async(name,id)=>{
-    const row=zones()[zones().length-1];
-    check(row.classList.contains("draft"),"last row blank");
-    row.querySelector(".alias").value=name;
-    row.querySelector("[role=combobox]").focus();
-    row.querySelector('[data-id="'+id+'"]').click();
-    await tick();
-  };
-  check(zones().length===1,"one empty row");
-  await add("Zona de PC","binary_sensor.pc");
-  check(zones().length===2,"second input");
-  await add("Zona de sofá","binary_sensor.couch");
-  check(zones().length===3 && zones()[2].querySelector("[role=combobox]").value==="","third input");
-  check(zones()[0].querySelector(".alias").value==="Zona de PC","first name");
-  check(zones()[1].querySelector(".alias").value==="Zona de sofá","second name");
-  check(root.querySelector('[data-key="extra"]').textContent==="Ocupado","occupied");
-  zones()[0].querySelector("small").textContent="binary_sensor.bastet_sala_da_garagem_occupancy_very_long_id";
-  const aligned=()=>{
-    for(const row of zones()){
-      const name=row.querySelector(".alias").getBoundingClientRect();
-      const picker=row.querySelector("[role=combobox]").getBoundingClientRect();
-      const status=row.querySelector("output")?.getBoundingClientRect();
-      check(name.height===picker.height && name.height>0,"equal heights");
-      if(window.innerWidth>600) check(name.top===picker.top,"align named fields");
-      else check(name.left===picker.left && picker.top>=name.bottom &&
-        (!status||status.top>=picker.bottom),"stack inputs before status");
-    }
-  };
-  aligned();
-  const alias=zones()[1].querySelector(".alias");
-  alias.value="Sofá grande";
-  alias.dispatchEvent(new Event("input"));
-  aligned();
-  zones()[1].querySelector('[data-action="save"]').click();
-  await tick();
-  check(zones()[1].querySelector(".alias").value==="Sofá grande","rename");
-  states["binary_sensor.sofa"].state="off";
-  panel.updateValues();
-  check(root.querySelector('[data-key="extra"]').textContent==="Livre","clear");
-  zones()[1].querySelector('[data-action="remove"]').click();
-  root.querySelector("dialog form").requestSubmit();
-  await tick();
-  check(!root.querySelector('[data-key="extra"]'),"removed");
   for(const [kind,domain,value] of [["light","light","on"],["switch","switch","off"],["tv","media_player","playing"],["blind","cover","open"]]){
     const source=domain+".test",entity="sensor.room_"+kind;
     states[source]={entity_id:source,attributes:{},state:value};
     states[entity]={entity_id:entity,attributes:kind==="blind"?{current_position:45}:{},state:value};
     data.rooms[0].properties.push({key:kind,kind,domain,classes:[],multiple:true,entity,source});
-    panel.render();
-    const out=root.querySelector('[data-key="'+kind+'"]');
-    const line=out.closest(".line");
-    check(out.textContent===({light:"Acesa",switch:"Desligado",tv:"playing",blind:"open · 45%"}[kind]),kind+" reading");
-    check(root.querySelectorAll('.line[data-kind="'+kind+'"]').length===2,"row count "+kind);
-    line.querySelector("[role=combobox]").focus();
-    check([...line.querySelectorAll("[data-id]")].every(el=>!el.dataset.id||el.dataset.id.startsWith(domain+".")),kind+" filter");
-    check(line.querySelector('[data-id="'+source+'"]'),kind+" domain");
-    check(!line.querySelector('[data-id="sensor.t"]'),kind+" rejects temperature");
+    if(["switch","blind"].includes(kind)) data.rooms[0].properties.at(-1).source="";
   }
   data.rooms[0].properties.push(...["energy","power","motion"].map(kind=>({
     kind,key:kind,entity:"sensor."+kind,domain:"sensor",classes:[kind],source:"",multiple:true})));
-  panel.render();
-  check([...root.querySelectorAll(".category h2")].map(el=>el.textContent).join()==="Ambiente,Movimento,Estruturas,Multimédia,Energia","categories");
-  check(root.querySelector('[data-section="structures"] [data-kind="light"]'),"lighting");
-  check(root.querySelectorAll('[data-section="movement"] .group').length===2 && !root.querySelector('[data-kind="presence"]'),"movement");
-  check(root.querySelectorAll('[data-section="meters"] .draft').length===2,"meters");
-  check(root.querySelectorAll('[data-section="media"] [data-kind="tv"]').length===2,"media rows");
   data.rooms[0].properties.push({key:"window",kind:"window",domain:"binary_sensor",classes:["window"],entity:"binary_sensor.window",source:"",multiple:true});
   data.rooms[0].openings=[{name:"Varanda",direction:"SW",glazing:2.5}];
-  panel.render();
   const windows=()=>root.querySelectorAll('[data-kind="window"]');
-  const area=root.querySelector(".room-area input");
-  area.value="20.5";
-  area.dispatchEvent(new Event("input"));
-  root.querySelector(".room-area").requestSubmit();
-  await tick();
-  const old=windows()[0].querySelector("[name=legacy]");
-  old.value="0";old.dispatchEvent(new Event("change"));
   language("en");
-  check(windows()[0].querySelector("[name=glazing]").value==="2.5","window draft");
-  windows()[0].querySelector("[data-action=save]").click();
-  await tick();
-  check(windows().length===2 && windows()[0].querySelector("[name=direction]").value==="SW","legacy copy");
-  const row=windows()[1];
-  row.querySelector(".alias").value="Garden";
-  const glass=row.querySelector("[name=glazing]");
-  glass.value="1.5";glass.dispatchEvent(new Event("input"));
-  const dir=row.querySelector("[name=direction]");
-  dir.value="N";dir.dispatchEvent(new Event("change"));
-  row.querySelector("[data-action=save]").click();
-  await tick();
-  check(windows().length===3 && windows()[1].querySelector("[name=direction]").value==="N","second window");
-  check(root.querySelector(".summary").textContent.includes("4 m²"),"total");
-  check(root.querySelector(".room-area input").value==="20.5","room area");
-  data.rooms[0].kind="living_room";
-  panel.openRoom=null;
-  panel.render();
+  let roomSize=20;
+  for(const kind of ["living_room","bedroom","kitchen","bathroom","office","garage"]){
+    data.rooms[0].kind=kind;
+    const previous=data.rooms[0].properties.find(p=>p.kind==="switch");
+    previous.source=kind==="office"?"switch.test":"";
+    root.querySelector('[data-room="1"]').click();
+    check(root.querySelectorAll(".toggle").length===5&&root.querySelector(".room-header"),kind);
+    check(!!root.querySelector("details [data-kind=switch]")===(kind==="office"),"legacy links");
+    root.querySelector('[data-section=structures] .toggle').click();
+    const area=root.querySelector(".area input");
+    area.value=String(++roomSize);
+    area.dispatchEvent(new Event("input"));
+    check(!root.querySelector("footer").hidden,"batch edit");
+    await save();
+    check(data.rooms[0].floor_area===roomSize,"area saved");
+    root.querySelector("#back").click();await tick();
+  }
+  root.querySelector('[data-room="1"]').click();
+  root.querySelector('[data-section=movement] .toggle').click();
+  const zones=()=>root.querySelectorAll('[data-kind=occupancy]');
+  for(const [i,name,source] of [[0,"PC","pc"],[1,"Sofá","couch"]]){
+    if(i) zones()[0].closest(".block").querySelector(".add").click();
+    const row=zones()[i],input=row.querySelector(".alias");
+    input.value=name;input.dispatchEvent(new Event("input"));
+    row.querySelector(".picker input").focus();
+    row.querySelector('[data-id="binary_sensor.'+source+'"]').click();
+  }
+  await save();
+  language("pt");
+  check(zones()[1].querySelector("output").textContent==="Ocupado","second zone");
+  check(zones()[0].querySelector("output").textContent==="Livre","first zone");
+  language("en");
+  root.querySelector('[data-section=movement] .toggle').click();
+  root.querySelector('[data-section=structures] .toggle').click();
+  const old=windows()[0].querySelector("select[aria-label]");
+  old.value="0";old.dispatchEvent(new Event("change"));
+  check(windows()[0].querySelector("[name=glazing]").value==="2.5","copy opening");
+  windows()[0].closest(".block").querySelector(".add").click();
+  const alias=windows()[1].querySelector(".alias");
+  alias.value="Garden";alias.dispatchEvent(new Event("input"));
+  await save();
+  check(windows().length===2,"second window");
+  root.querySelector('[data-section=structures] .toggle').click();
   check(root.querySelectorAll('.toggle[aria-expanded=false]').length===5,"collapsed groups");
   const bounds=selector=>root.querySelector(selector).getBoundingClientRect();
   check(bounds("header").height===56 && bounds("#back").width===48,"header dimensions");

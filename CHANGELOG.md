@@ -1,3 +1,11 @@
+# 0.2.8
+
+- Use the same editor for living rooms, bedrooms, kitchens, bathrooms, offices and garages.
+- Configure window and blind pairs, light and switch links, named meters and independent status lines in every room.
+- Review existing standalone switches and blinds under **Structures → Previous standalone links**. Earlier window measurements remain available to copy.
+
+**Upgrade note** — Changes now stay in the editor until you select **Save**. Save before leaving the room. Restart Home Assistant after updating and refresh the browser.
+
 # 0.2.7
 
 - Show separate status lines and communication warnings for windows and their blinds, including blind position when available.

@@ -282,6 +282,22 @@ async def main():
         second = await create("Office", "office", area=area.id)
         assert states.is_state("sensor.bastet_temperature_office", "unknown")
         assert float(states.get(TARGET).state) == 22
+        states.async_set("cover.test_room", "open", {"current_position": 60})
+        for kind in ("bedroom", "kitchen", "bathroom", "office", "garage"):
+            test_room = second if kind == "office" else await create("Test " + kind, kind)
+            await inspect.unwrap(save_living)(hass, connection, {
+                "id":7, "room":test_room.entry_id, "floor_area":12,
+                "changes":[{"key":"window","name":"East",
+                            "window":{"direction":"E","glazing":1.5,"blind":"cover.test_room"}},
+                           {"key":"power","name":"Desk","priority":"high"}]})
+            await hass.async_block_till_done()
+            assert test_room.data["floor_area"] == 12
+            assert test_room.options["instances"]["power"]["priority"] == "high"
+            child = registry.async_get_entity_id("sensor", DOMAIN, f"{test_room.entry_id}_blind_window")
+            assert states.is_state(child, "open")
+            if test_room != second:
+                await entries.async_remove(test_room.entry_id)
+        connection.send_error.assert_not_called()
         await link(room, None)
         assert states.is_state(TARGET, "unknown")
         await entries.async_remove(second.entry_id)

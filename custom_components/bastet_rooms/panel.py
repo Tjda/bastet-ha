@@ -28,7 +28,7 @@ async def register(hass):
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.7", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.8", require_admin=True,
     )
 
 
@@ -237,10 +237,11 @@ async def edit_instance(hass, connection, msg):
 @ws.require_admin
 @ws.async_response
 async def save_living(hass, connection, msg):
-    """Validate all edits before committing one room update and one reload."""
+    """Keep the original WebSocket name for cached panels of every room type."""
     entry = hass.config_entries.async_get_entry(msg["room"])
-    if not entry or entry.domain != DOMAIN or entry.data.get("room_type") != "living_room":
-        connection.send_error(msg["id"], "invalid_room", "Unknown living room")
+    if (not entry or entry.domain != DOMAIN or entry.data.get("panel")
+            or entry.data.get("room_type") not in tuple(TEMPLATES)[1:]):
+        connection.send_error(msg["id"], "invalid_room", "Unknown room")
         return
     data = dict(entry.data)
     options = dict(entry.options)
