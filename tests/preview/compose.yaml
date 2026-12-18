@@ -1,0 +1,15 @@
+name: bastet-preview
+services:
+  ha:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2
+    environment:
+      TZ: Europe/Lisbon
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "127.0.0.1:8124:8123"
+    volumes:
+      - config:/config
+      - ./configuration.yaml:/config/configuration.yaml:ro
+      - ../../custom_components/bastet_rooms:/config/custom_components/bastet_rooms:ro
+volumes:
+  config:

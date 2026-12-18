@@ -5,12 +5,12 @@ from .entity import RoomProperty, generate
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities(generate(entry, "sensor", Measurement))
+    async_add_entities(generate(entry, "sensor", Measurement, language=hass.config.language))
 
 
 class Measurement(RoomProperty, SensorEntity):
-    def __init__(self, entry, key, kind):
-        super().__init__(entry, key, kind)
+    def __init__(self, entry, key, kind, *, paired=None):
+        super().__init__(entry, key, kind, paired=paired)
         if self.spec.states:
             self._attr_options = list(self.spec.states)
             self._attr_translation_key = kind

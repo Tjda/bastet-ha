@@ -1,11 +1,46 @@
 """Native room devices and entry lifecycle."""
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 
-from .templates import DOMAIN, VERSION
+from .templates import DOMAIN, PROPERTIES, VERSION, paired_blinds
 from .panel import register, show_panel, hide_panel
 
 PLATFORMS = ("sensor", "binary_sensor")
+
+
+def _sync_named_ids(hass, entry):
+    """Rename generated IDs while platforms are unloaded. Keep manual IDs intact."""
+    registry = er.async_get(hass)
+    room = slugify(entry.title)
+    named = {**entry.options.get("instances", {}), **paired_blinds(entry.options)}
+    for key, item in named.items():
+        kind = item["kind"]
+        platform = PROPERTIES[kind].platform
+        current = registry.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}")
+        if not current:
+            continue
+        prefix = f"{platform}.bastet_"
+        if "cover" in item:
+            prefix += "blind_"
+        desired = f"{prefix}{slugify(item['name']) or kind}_{room}"
+        if current == desired:
+            continue
+        original = registry.async_get(current).original_name or ""
+        previous = slugify(original.partition(" · ")[2] if "cover" in item else original)
+        generated = {f"{prefix}{previous}_{room}", f"{prefix}{room}_{kind}_{previous}"}
+        if key == kind:
+            generated.update((f"{prefix}{kind}_{room}", f"{prefix}{room}_{kind}"))
+        base, _, suffix = current.rpartition("_")
+        if current not in generated and not (suffix.isdigit() and base in generated):
+            continue
+        candidate = desired
+        index = 2
+        while candidate != current and (registry.async_get(candidate) or hass.states.get(candidate)):
+            candidate = f"{desired}_{index}"
+            index += 1
+        if candidate != current:
+            registry.async_update_entity(current, new_entity_id=candidate)
 
 
 async def async_setup(hass, config):
@@ -29,6 +64,7 @@ async def async_setup_entry(hass, entry):
     )
     if area and not device.area_id:
         registry.async_update_device(device.id, area_id=area.id)
+    _sync_named_ids(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

@@ -72,3 +72,12 @@ def instances(entry):
 
 def instance_name(entry, key):
     return entry.options.get("instances", {}).get(key, {}).get("name")
+
+
+def paired_blinds(options):
+    """Derive stable child keys without adding standalone rows to the editor."""
+    return {
+        f"blind_{key}": {"kind": "blind", "name": item["name"], "cover": cover}
+        for key, item in options.get("instances", {}).items()
+        if item["kind"] == "window" and (cover := item.get("window", {}).get("blind"))
+    }

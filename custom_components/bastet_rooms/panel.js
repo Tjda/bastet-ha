@@ -1,5 +1,6 @@
 const messages = {
   "en": {
+    "previewId":"Preview", "pendingId":"Enter a name to preview the helper ID",
     "another":"Add another","choose":"Select an entity","size":"Size","uShort":"U-value",
     "more":"More options","expand":"Expand all","collapse":"Collapse all",
     "ambient":"Ambient", "activity":"Movement and occupancy", "offline":"No communication",
@@ -42,7 +43,7 @@ const messages = {
     "door": "Door",
     "power": "Power (W)",
     "environment": "Environment", "movement": "Movement", "structures": "Structures",
-    "meters": "Energy", "orientation": "Orientation",
+    "meter": "Meter", "meters": "Energy", "orientation": "Orientation",
     "energy": "Energy consumption (kWh)", "exterior": "Exterior openings",
     "opening": "Opening", "direction": "Facing", "glazing": "Glazed area (m²)",
     "directions": ["Unknown","North","Northeast","East","Southeast","South","Southwest","West","Northwest"],
@@ -79,6 +80,7 @@ const messages = {
     "unknown": "Unknown"
   },
   "pt": {
+    "previewId":"Prévia", "pendingId":"Indica um nome para prever o ID do auxiliar",
     "another":"Adicionar outro","choose":"Selecionar entidade","size":"Área","uShort":"Valor U",
     "more":"Mais opções","expand":"Expandir tudo","collapse":"Recolher tudo",
     "ambient":"Ambiente", "activity":"Movimento e ocupação", "offline":"Sem comunicação",
@@ -121,7 +123,7 @@ const messages = {
     "door": "Porta",
     "power": "Potência (W)",
     "environment": "Ambiente", "movement": "Movimento", "structures": "Estruturas",
-    "meters": "Energia", "orientation": "Orientação",
+    "meter": "Medidor", "meters": "Energia", "orientation": "Orientação",
     "energy": "Energia consumida (kWh)", "exterior": "Aberturas para o exterior",
     "opening": "Abertura", "direction": "Orientação", "glazing": "Área envidraçada (m²)",
     "directions": ["Desconhecida","Norte","Nordeste","Este","Sudeste","Sul","Sudoeste","Oeste","Noroeste"],
@@ -424,12 +426,17 @@ class BastetHomes extends HTMLElement {
     const model=this.editor;
     const groups=[
       ["environment","ambient",["temperature","humidity","illuminance","co2"]],
-      ["structures","structures",["window","door","light","switch","blind"]],
-      ["meters","meters",["energy","power"]],["media","media",["tv"]],
+      ["structures","structures",["window","door","light"]],
+      ["meters","meters",["meter"]],["media","media",["tv"]],
       ["movement","activity",["occupancy","motion"]]
     ];
     const number=v=>v===""||v==null?null:Number(v);
-    function payload(){
+    // Preserve existing helper units. Infer the type of new meters from the selected source.
+    const meterTypes=["energy","power"];
+    const isMeter=r=>meterTypes.includes(r.kind);
+    const spare=r=>isMeter(r)&&!r.create&&r.key===r.kind&&!r.original.source&&!r.original.name;
+    const payload=()=>{
+      const available=new Set(model.rows.filter(spare).map(r=>r.key));
       const changes=[];
       for(const row of model.rows){
         const prev=row.original;
@@ -448,14 +455,17 @@ class BastetHomes extends HTMLElement {
         if(row.multiple&&!row.name.trim()){
           let index=1;
           const taken=new Set([...model.rows,...changes].map(r=>r.name?.toLowerCase()));
-          do {change.name=t(row.kind)+" "+index++;} while(taken.has(change.name.toLowerCase()));
+          do {change.name=t(isMeter(row)?"meter":row.kind)+" "+index++;} while(taken.has(change.name.toLowerCase()));
         }
-        changes.push({key:row.key,create:!!row.create,...change});
+        if(isMeter(row)&&(row.create||spare(row))){
+          const key=this.h.states[row.source]?.attributes?.device_class||row.kind;
+          changes.push({key,create:!available.delete(key),...change});
+        }else changes.push({key:row.key,create:!!row.create,...change});
       }
       const result={room:room.id,changes};
       if(number(model.area)!==(room.floor_area??null)) result.floor_area=number(model.area);
       return result;
-    }
+    };
     view.className="living";
     view.innerHTML=`<div class="groups"></div><footer hidden><span role="alert"></span>
       <button class="primary"><ha-icon icon="mdi:content-save-outline"></ha-icon>${t("save")}</button></footer>`;
@@ -486,7 +496,8 @@ class BastetHomes extends HTMLElement {
         box.querySelector("small").textContent=info;
         box.querySelector(".clear").hidden=!id;
         const spec=key==="source"?row:{domain:key==="blind"?"cover":"switch",classes:[]};
-        this.picker(box,room,{...spec,source:id,display:title},choose);
+        const classes=isMeter(row)&&(row.create||spare(row))?meterTypes:spec.classes;
+        this.picker(box,room,{...spec,classes,source:id,display:title},choose);
       };
       const choose=id=>{
         data[key]=id;
@@ -501,12 +512,12 @@ class BastetHomes extends HTMLElement {
       const kind=row.kind, w=row.window;
       const el=document.createElement("div");
       el.className="entry";
-      el.dataset.kind=kind;
+      el.dataset.kind=isMeter(row)?"meter":kind;
       const directions=["","N","NE","E","SE","S","SW","W","NW"];
-      const meter=kind==="energy"||kind==="power";
+      const meter=isMeter(row);
       el.innerHTML=`<div class="fields ${kind}">
         ${row.multiple?field(t("name"),`<input class="alias" placeholder=" " maxlength="80" name="name" value="${esc(row.name)}">`):fixed(t("name"),t(kind))}
-        ${picker("source",t(kind))}
+        ${picker("source",t(meter?"meter":kind))}
         ${kind==="light"?picker("switch",t("switch")):""}
         ${meter?field(t("priority"),`<select name="priority">${["low","medium","high"].map(v=>option(v,t(v),row.priority)).join("")}</select>`):""}
         ${kind==="window"?numeric("glazing",w.glazing,t("size"))+numeric("u_value",w.u_value,t("uShort"))+
@@ -514,23 +525,29 @@ class BastetHomes extends HTMLElement {
           `<button class="blind-toggle" aria-label="${t("coverLine")}"></button>`:""}
         </div>
         ${kind==="window"?`<div class="fields cover">${fixed(t("coverLine"),t("blind"))}${picker("blind",t("blind"))}</div>`:""}
-        <div class="reading"><output></output><small>${esc(row.entity)}</small></div>`;
+        <div class="reading"><output aria-label="${t(meter?"meter":kind)}"></output><small>${esc(row.entity)}</small></div>
+        ${kind==="window"?`<div class="reading blind-reading" hidden><output aria-label="${t("coverLine")}"></output><small></small></div>`:""}`;
       block.append(el);
       const output=el.querySelector("output");
       output.model=row;
       for(const box of el.querySelectorAll(".picker")) wire(box,row,box.dataset.field);
       for(const input of el.querySelectorAll("[name]")){
         const target=["glazing","u_value","direction"].includes(input.name)?w:row;
-        input.oninput=input.onchange=()=>{target[input.name]=input.value;dirty();};
+        input.oninput=input.onchange=()=>{
+          target[input.name]=input.value;
+          dirty();
+          if(input.name==="name") this.updateValues();
+        };
       }
       if(kind==="window"){
+        el.querySelector(".blind-reading output").windowRow=row;
         const toggle=el.querySelector(".blind-toggle"),cover=el.querySelector(".cover");
         const show=()=>{
           cover.hidden=!row.showBlind;
           toggle.setAttribute("aria-expanded",String(row.showBlind));
           toggle.innerHTML=`<ha-icon icon="mdi:${row.showBlind?"minus":"plus"}"></ha-icon>`;
         };
-        toggle.onclick=()=>{row.showBlind=!row.showBlind;show();};
+        toggle.onclick=()=>{row.showBlind=!row.showBlind;show();this.updateValues();};
         show();
       }
     };
@@ -552,7 +569,8 @@ class BastetHomes extends HTMLElement {
         area.oninput=()=>{model.area=area.value;dirty();};
       }
       for(const kind of kinds){
-        const rows=model.rows.filter(r=>r.kind===kind);
+        const rows=model.rows.filter(r=>kind==="meter"?isMeter(r)&&!spare(r):r.kind===kind);
+        if(kind==="meter"&&!rows.length&&model.rows.some(spare)) rows.push(model.rows.find(spare));
         if(!rows.length) continue;
         const block=document.createElement("div");
         block.className="block";
@@ -567,8 +585,9 @@ class BastetHomes extends HTMLElement {
           add.innerHTML=`<ha-icon icon="mdi:plus"></ha-icon>${t("another")}`;
           add.onclick=()=>{
             const base=rows[0];
-            const row={key:kind,kind,multiple:true,create:true,original:{},source:"",name:"",
-              domain:base.domain,classes:base.classes,priority:"low",window:{direction:"",blind:""}};
+            const type=kind==="meter"?"energy":kind;
+            const row={key:type,kind:type,multiple:true,create:true,original:{},source:"",name:"",
+              domain:base.domain,platform:base.platform,classes:base.classes,priority:"low",window:{direction:"",blind:""}};
             model.rows.push(row);
             drawRow(entries,row);
             this.updateValues();
@@ -869,12 +888,46 @@ class BastetHomes extends HTMLElement {
   updateValues() {
     if(!this.room) return;
     const living=this.room.kind==="living_room";
+    const slug=value=>value.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase()
+      .replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+    const ids=new Set(living?this.room.properties.map(p=>p.entity):[]);
     for(const item of living?this.root.querySelectorAll(".entry output"):this.room.properties) {
-      const p=living?item.model:item;
+      const parent=item.windowRow;
+      if(parent&&!parent.showBlind){
+        item.parentElement.hidden=true;
+        continue;
+      }
+      const p=parent?{
+        kind:"blind",key:"blind_"+parent.key,platform:"sensor",multiple:true,
+        name:parent.name,source:parent.window.blind,entity:parent.blind_entity,
+        create:!parent.blind_entity,
+        original:{name:parent.original.name,source:parent.original.window?.blind}
+      }:living?item.model:item;
       if(living){
-        item.parentElement.hidden=!p.source;
-        if(!p.source) continue;
-        item.dataset.key=p.key;
+        const label=item.nextElementSibling;
+        const name=p.name.trim();
+        let text=p.entity||"";
+        if(p.multiple&&(p.create||name!==(p.original.name||""))){
+          text=this.t("pendingId");
+          if(name){
+            const platform=p.platform||p.entity?.split(".")[0]||p.domain;
+            const base=platform+".bastet_"+(parent?"blind_":"")+(slug(name)||p.kind)+"_"+(this.room.helper_room||slug(this.room.name));
+            let candidate=base,index=2;
+            while(candidate!==p.entity&&(ids.has(candidate)||this.h.states[candidate])) candidate=base+"_"+index++;
+            ids.add(candidate);
+            text=this.t("previewId")+" · "+candidate;
+          }
+        }
+        if(label.textContent!==text) label.textContent=text;
+        const paired=parent||p.showBlind;
+        item.parentElement.hidden=!paired&&!p.source&&!p.name&&!p.create;
+        item.hidden=!paired&&!p.source;
+        if(!p.source){
+          item.classList.remove("warning");
+          item.textContent=this.t("unassigned");
+          continue;
+        }
+        if(!p.create) item.dataset.key=p.key;
       }
       const out=living?item:this.root.querySelector('[data-key="'+p.key+'"]');
       if(!out) continue;

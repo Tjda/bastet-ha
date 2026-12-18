@@ -1,3 +1,14 @@
+# 0.2.7
+
+- Show separate status lines and communication warnings for windows and their blinds, including blind position when available.
+- Pair switches with lights and blinds with windows in the living room editor. Select power and energy sensors from one meter group.
+- Preview helper IDs while editing names. New IDs follow `domain.bastet_name_room`.
+- Add a disposable Docker preview with simulated devices for local testing.
+
+**Upgrade note** — Named helpers with automatically generated IDs may be renamed.
+Check automations, templates and dashboards that reference those IDs directly.
+Registry unique IDs stay unchanged.
+
 # 0.2.6
 
 Use the full panel width for living rooms. Keep related fields inline, link

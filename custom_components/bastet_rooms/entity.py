@@ -6,13 +6,17 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import slugify
 
 from .mapping import resolve
-from .templates import DOMAIN, PROPERTIES, instance_name, instances
+from .templates import DOMAIN, PROPERTIES, instance_name, instances, paired_blinds
 
 
-def generate(entry, platform, cls):
+def generate(entry, platform, cls, *, language="en"):
     for key, kind in instances(entry).items():
         if PROPERTIES[kind].platform == platform:
             yield cls(entry, key, kind)
+    if platform == "sensor":
+        for key, blind in paired_blinds(entry.options).items():
+            label = "Persiana" if language.startswith("pt") else "Blind"
+            yield cls(entry, key, "blind", paired={**blind, "label": label})
 
 
 class RoomProperty(Entity):
@@ -21,17 +25,20 @@ class RoomProperty(Entity):
     _value = None
     _last_valid = None
 
-    def __init__(self, entry, key, kind):
+    def __init__(self, entry, key, kind, *, paired=None):
         self.spec = PROPERTIES[kind]
-        self.sources = entry.options.get(key, [])
-        name = instance_name(entry, key)
+        self.sources = [paired["cover"]] if paired else entry.options.get(key, [])
+        name = paired["name"] if paired else instance_name(entry, key)
         if name:
             self._attr_name = name
         else:
             self._attr_translation_key = kind
         self._attr_unique_id = f"{entry.entry_id}_{key}"
-        suffix = kind if key == kind else f"{kind}_{slugify(name) or key}"
-        self.entity_id = f"{self.spec.platform}.bastet_{slugify(entry.title)}_{suffix}"
+        helper = slugify(name or "") or kind
+        if paired:
+            helper = f"blind_{helper}"
+            self._attr_name = f"{paired['label']} · {name}"
+        self.entity_id = f"{self.spec.platform}.bastet_{helper}_{slugify(entry.title)}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
         self._attr_device_class = self.spec.device_class
         self.metadata = {

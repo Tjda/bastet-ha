@@ -1,0 +1,112 @@
+homeassistant:
+  name: Bastet Preview
+  country: PT
+  time_zone: Europe/Lisbon
+  unit_system: metric
+  currency: EUR
+  language: pt
+  latitude: 38.72
+  longitude: -9.14
+  elevation: 10
+
+frontend:
+config:
+api:
+lovelace:
+system_health:
+input_boolean:
+  preview_window:
+    name: Janela da varanda
+  preview_sofa:
+    name: Sofá
+  preview_light:
+    name: Luz principal
+  preview_blind:
+    name: Persiana da varanda
+  preview_switch:
+    name: Interruptor de parede
+  preview_door:
+    name: Porta
+  preview_motion:
+    name: Movimento
+  preview_tv:
+    name: Televisão
+template:
+  - sensor:
+      - name: Temperatura sala
+        device_class: temperature
+        unit_of_measurement: °C
+        state: "21.5"
+      - name: Humidade sala
+        device_class: humidity
+        unit_of_measurement: "%"
+        state: "48"
+      - name: Luz natural
+        device_class: illuminance
+        unit_of_measurement: lx
+        state: "320"
+      - name: CO2 sala
+        device_class: carbon_dioxide
+        unit_of_measurement: ppm
+        state: "630"
+      - name: Consumo sala
+        device_class: energy
+        unit_of_measurement: kWh
+        state: "4.2"
+      - name: Potencia sala
+        device_class: power
+        unit_of_measurement: W
+        state: "85"
+    binary_sensor:
+      - name: Varanda
+        device_class: window
+        state: "{{ is_state('input_boolean.preview_window', 'on') }}"
+      - name: Entrada
+        device_class: door
+        state: "{{ is_state('input_boolean.preview_door', 'on') }}"
+      - name: Zona sofa
+        device_class: occupancy
+        state: "{{ is_state('input_boolean.preview_sofa', 'on') }}"
+      - name: Movimento sala
+        device_class: motion
+        state: "{{ is_state('input_boolean.preview_motion', 'on') }}"
+    light:
+      - name: Teto
+        state: "{{ is_state('input_boolean.preview_light', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_light}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_light}
+    switch:
+      - name: Parede
+        state: "{{ is_state('input_boolean.preview_switch', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_switch}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_switch}
+    cover:
+      - name: Persiana varanda
+        device_class: blind
+        state: "{{ is_state('input_boolean.preview_blind', 'on') }}"
+        open_cover:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_blind}
+        close_cover:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_blind}
+media_player:
+  - platform: universal
+    name: TV Sala
+    attributes:
+      state: input_boolean.preview_tv
+    commands:
+      turn_on:
+        action: input_boolean.turn_on
+        target: {entity_id: input_boolean.preview_tv}
+      turn_off:
+        action: input_boolean.turn_off
+        target: {entity_id: input_boolean.preview_tv}

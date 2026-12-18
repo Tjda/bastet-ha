@@ -8,9 +8,10 @@ import voluptuous as vol
 from homeassistant.components import frontend, panel_custom, websocket_api as ws
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import area_registry as ar, entity_registry as er
+from homeassistant.util import slugify
 
 from .mapping import compatible
-from .templates import DOMAIN, MULTIPLE, PROPERTIES, TEMPLATES, instance_name, instances
+from .templates import DOMAIN, MULTIPLE, PROPERTIES, TEMPLATES, instance_name, instances, paired_blinds
 
 PATH = "bastet-homes"
 URL = "/bastet-homes-assets/panel.js"
@@ -27,7 +28,7 @@ async def register(hass):
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.6", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.7", require_admin=True,
     )
 
 
@@ -46,11 +47,16 @@ def snapshot(hass):
         rooms.append({
             "id": entry.entry_id, "name": area.name if area else entry.title,
             "area": entry.data["area_id"], "kind": entry.data["room_type"],
+            "helper_room": slugify(entry.title),
             "openings": entry.data.get("openings", []),
             "floor_area": entry.data.get("floor_area"),
             "properties": [{
                 "key": key, "kind": kind, "name": instance_name(entry, key),
+                "platform": PROPERTIES[kind].platform,
                 "window": entry.options.get("instances", {}).get(key, {}).get("window"),
+                "blind_entity": registry.async_get_entity_id(
+                    "sensor", DOMAIN, f"{entry.entry_id}_blind_{key}"
+                ) if kind == "window" else None,
                 "priority": entry.options.get("instances", {}).get(key, {}).get("priority", "low"),
                 "switch": entry.options.get("instances", {}).get(key, {}).get("switch", ""),
                 "multiple": kind in MULTIPLE, "domain": PROPERTIES[kind].domain,
@@ -301,10 +307,16 @@ async def save_living(hass, connection, msg):
 
 async def save(hass, connection, msg, entry, options, removed=None, *, data=None):
     entries = hass.config_entries
+    detached = paired_blinds(entry.options).keys() - paired_blinds(options).keys()
     if entries.async_update_entry(entry, options=options, data=entry.data if data is None else data):
         if not await entries.async_reload(entry.entry_id):
             connection.send_error(msg["id"], "reload_failed", "Reload failed")
             return
+    registry = er.async_get(hass)
+    for key in detached:
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{key}")
+        if entity_id:
+            registry.async_remove(entity_id)
     if removed and er.async_get(hass).async_get(removed):
         er.async_get(hass).async_remove(removed)
     connection.send_result(msg["id"], snapshot(hass))
