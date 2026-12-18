@@ -1,3 +1,8 @@
+# 0.2.5
+
+Living room groups start collapsed. Show live readings and communication warnings,
+link a cover to each window, and store glazing U-values and meter priorities.
+
 # 0.2.4
 Rename Devices to Structures and record room area in m². Move orientation and glazed area into each window. Support multiple named media players in a separate Media section.
 Move named and mapped Presence entries to Occupancy. Align name and source fields on desktop and group both fields above the reading on mobile.

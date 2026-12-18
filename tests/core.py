@@ -158,7 +158,10 @@ async def main():
         from custom_components.bastet_rooms.panel import room_area, WINDOW
         await inspect.unwrap(room_area)(hass, connection, {
             "id":4, "room":room.entry_id, "floor_area":21.5})
-        await edit("rename","window","Patio",window=WINDOW({"direction":"SW","glazing":2.4}))
+        states.async_set("cover.patio", "open", {})
+        await edit("rename","window","Patio",window=WINDOW({
+            "direction":"SW","glazing":2.4,"blind":"cover.patio","u_value":1.3}))
+        await edit("rename","energy","Meter",priority="high")
         await edit("rename","window","Garden")
         assert room.options["instances"]["window"]["window"]["glazing"] == 2.4
         states.async_set("sensor.meter", "1500", {"device_class":"energy","unit_of_measurement":"Wh"})
@@ -229,7 +232,9 @@ async def main():
         room, = [e for e in entries.async_entries(DOMAIN) if not e.data.get("panel")]
         assert registry.async_get(TARGET).unique_id == Path("/tmp/uid").read_text()
         assert room.data["floor_area"] == 21.5
-        assert room.options["instances"]["window"]["window"] == {"direction":"SW","glazing":2.4}
+        assert room.options["instances"]["window"]["window"] == {
+            "direction":"SW","glazing":2.4,"blind":"cover.patio","u_value":1.3}
+        assert room.options["instances"]["energy"]["priority"] == "high"
         assert states.get("sensor.bastet_sala_tv_console")
         assert room.options["energy"] == ["sensor.meter"]
         assert states.is_state("binary_sensor.bastet_sala_occupancy_sofa", "unavailable")

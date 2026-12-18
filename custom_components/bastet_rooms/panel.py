@@ -27,7 +27,7 @@ async def register(hass):
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.4", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.5", require_admin=True,
     )
 
 
@@ -51,6 +51,7 @@ def snapshot(hass):
             "properties": [{
                 "key": key, "kind": kind, "name": instance_name(entry, key),
                 "window": entry.options.get("instances", {}).get(key, {}).get("window"),
+                "priority": entry.options.get("instances", {}).get(key, {}).get("priority", "low"),
                 "multiple": kind in MULTIPLE, "domain": PROPERTIES[kind].domain,
                 "classes": PROPERTIES[kind].classes,
                 "source": next(iter(entry.options.get(key, [])), ""),
@@ -72,6 +73,8 @@ async def list_rooms(hass, connection, msg):
 
 
 WINDOW = vol.Schema({
+    vol.Optional("blind"): str,
+    vol.Optional("u_value"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
     vol.Required("direction"): vol.In(("", "N", "NE", "E", "SE", "S", "SW", "W", "NW")),
     vol.Required("glazing"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
 })
@@ -145,6 +148,7 @@ async def map_source(hass, connection, msg):
     vol.Optional("name"): vol.All(str, vol.Length(max=80)),
     vol.Optional("source"): vol.All(str, vol.Length(min=1)),
     vol.Optional("window"): WINDOW,
+    vol.Optional("priority"): vol.In(("low", "medium", "high")),
 })
 @ws.require_admin
 @ws.async_response
@@ -182,12 +186,26 @@ async def edit_instance(hass, connection, msg):
             connection.send_error(msg["id"], "invalid_name", "Enter a unique name")
             return
         item = {**named.get(key, {}), "kind": kind, "name": name}
+        if "priority" in msg:
+            if kind not in ("energy", "power"):
+                connection.send_error(msg["id"], "invalid_property", "Invalid meter")
+                return
+            item["priority"] = msg["priority"]
         if "window" in msg:
+            blind = msg["window"].get("blind")
+            if (blind and blind != item.get("window", {}).get("blind")
+                    and not compatible(hass, PROPERTIES["blind"], blind)):
+                connection.send_error(msg["id"], "invalid_source", "Invalid cover")
+                return
+            u_value = msg["window"].get("u_value")
+            if u_value is not None and (not isfinite(u_value) or u_value < 0):
+                connection.send_error(msg["id"], "invalid_area", "Invalid U-value")
+                return
             area = msg["window"]["glazing"]
             if kind != "window" or (area is not None and (not isfinite(area) or area < 0)):
                 connection.send_error(msg["id"], "invalid_area", "Invalid glazing")
                 return
-            item["window"] = msg["window"]
+            item["window"] = {**item.get("window", {}), **msg["window"]}
         named[key] = item
         if source:
             options[key] = [source]
