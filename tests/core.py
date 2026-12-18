@@ -225,16 +225,26 @@ async def main():
         assert states.is_state(extra["entity"], "on")
         assert states.is_state("binary_sensor.bastet_sala_occupancy", "unknown")
         assert "Large sofa" in states.get(extra["entity"]).name
+        from custom_components.bastet_rooms.panel import save_living
+        states.async_set("switch.wall", "on", {})
+        await inspect.unwrap(save_living)(hass, connection, {
+            "id": 5, "room": room.entry_id, "floor_area": 25,
+            "changes": [{"key":"light","name":"Ceiling","switch":"switch.wall"},
+                        {"key":"energy","priority":"medium"},
+                        {"key":"window","source":""}]})
+        await hass.async_block_till_done()
+        assert not room.options["window"]
         connection.send_error.assert_not_called()
         Path("/tmp/uid").write_text(uid)
     else:
         await hass.async_block_till_done()
         room, = [e for e in entries.async_entries(DOMAIN) if not e.data.get("panel")]
         assert registry.async_get(TARGET).unique_id == Path("/tmp/uid").read_text()
-        assert room.data["floor_area"] == 21.5
+        assert room.data["floor_area"] == 25
+        assert room.options["instances"]["light"]["switch"] == "switch.wall"
         assert room.options["instances"]["window"]["window"] == {
             "direction":"SW","glazing":2.4,"blind":"cover.patio","u_value":1.3}
-        assert room.options["instances"]["energy"]["priority"] == "high"
+        assert room.options["instances"]["energy"]["priority"] == "medium"
         assert states.get("sensor.bastet_sala_tv_console")
         assert room.options["energy"] == ["sensor.meter"]
         assert states.is_state("binary_sensor.bastet_sala_occupancy_sofa", "unavailable")

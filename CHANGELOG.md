@@ -1,3 +1,8 @@
+# 0.2.6
+
+Use the full panel width for living rooms. Keep related fields inline, link
+switches to lights, and save edits together with one contextual Save action.
+
 # 0.2.5
 
 Living room groups start collapsed. Show live readings and communication warnings,

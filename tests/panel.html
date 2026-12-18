@@ -13,6 +13,9 @@ panel.hass={language:"pt",states,entities:{"sensor.t":{area_id:"s"}},
 areas:{s:{area_id:"s",name:"Quarto S",floor_id:"up"},a:{area_id:"a",name:"Sala",floor_id:"down"}},
 floors:{up:{floor_id:"up",name:"Piso 1",level:1},down:{floor_id:"down",name:"Piso 0",level:0}},
 formatEntityState:s=>s.state,callWS:async msg=>{
+  if(msg.type.endsWith("/save_living")){
+    for(const change of msg.changes) Object.assign(data.rooms[0].properties.find(p=>p.key===change.key),change);
+  }
   if(msg.type.endsWith("/room_area")) data.rooms[0].floor_area=msg.floor_area;
   if(msg.type.endsWith("/instance")){
     const props=data.rooms[0].properties;
@@ -209,23 +212,34 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   check(bounds("header").height===56 && bounds("#back").width===48,"header dimensions");
   check(bounds("h1").left-bounds("header").left===84 && !root.querySelector("nav,#view>p"),"single title");
   check(bounds(".category").height===72 && bounds(".category").top-bounds("header").bottom===24,"card geometry");
-  check(bounds(".category").width===Math.min(1024,bounds("header").width)-34,"card width");
+  check(bounds(".category").width===bounds("header").width-32,"card width");
   root.querySelector('[data-expand=true]').click();
   check(root.querySelectorAll('.toggle[aria-expanded=true]').length===5,"expand all");
+  check(bounds(".energy .alias").top===bounds(".energy select").top,"inline priority");
+  check(bounds(".window .alias").top===bounds(".window select").top,"inline direction");
+  check(root.querySelector("footer").hidden,"initially saved");
+  root.querySelector(".light .clear").click();
+  check(!root.querySelector("footer").hidden&&!root.querySelector(".light .picker input").value,"clear link");
+  check(data.rooms[0].properties.find(p=>p.kind==="light").source==="light.test","deferred");
+  root.querySelector(".light .picker input").focus();
+  root.querySelector('.light [data-id="light.test"]').click();
+  check(root.querySelector("footer").hidden,"reverted");
   root.querySelector('[data-expand=false]').click();
   root.querySelector('[data-section=structures] .toggle').click();
-  const u=windows()[0].querySelector("[name=uValue]");
+  const u=windows()[0].querySelector("[name=u_value]");
   u.value="1.2";u.dispatchEvent(new Event("input"));
   const cover=windows()[0].querySelector(".cover");
-  cover.open=true;
-  cover.querySelector("input").focus();
+  windows()[0].querySelector(".blind-toggle").click();
+  cover.querySelector(".picker input").focus();
   check(!cover.querySelector('[data-id="sensor.t"]'),"cover filter");
   const choice=cover.querySelector('[data-id^="cover."]');
   check(choice,"cover choice");
   choice.click();
   await tick();
-  check(windows()[0].querySelector(".cover").open,"cover persisted");
-  check(windows()[0].querySelector("[name=uValue]").value==="1.2","U-value persisted");
+  root.querySelector("footer button").click();
+  await tick();
+  check(!windows()[0].querySelector(".cover").hidden,"cover persisted");
+  check(windows()[0].querySelector("[name=u_value]").value==="1.2","U-value persisted");
   check(root.querySelector('[data-section=structures] .toggle').ariaExpanded==="true","stay open");
   states["light.test"].state="unavailable";
   panel.updateValues();

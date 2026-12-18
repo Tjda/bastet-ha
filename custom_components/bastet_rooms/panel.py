@@ -20,14 +20,14 @@ async def register(hass):
     await hass.http.async_register_static_paths([
         StaticPathConfig(URL, str(Path(__file__).with_name("panel.js")), False)
     ])
-    for command in (list_rooms, create_room, map_source, edit_instance, room_area):
+    for command in (list_rooms, create_room, map_source, edit_instance, room_area, save_living):
         ws.async_register_command(hass, command)
 
 
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.5", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.6", require_admin=True,
     )
 
 
@@ -52,6 +52,7 @@ def snapshot(hass):
                 "key": key, "kind": kind, "name": instance_name(entry, key),
                 "window": entry.options.get("instances", {}).get(key, {}).get("window"),
                 "priority": entry.options.get("instances", {}).get(key, {}).get("priority", "low"),
+                "switch": entry.options.get("instances", {}).get(key, {}).get("switch", ""),
                 "multiple": kind in MULTIPLE, "domain": PROPERTIES[kind].domain,
                 "classes": PROPERTIES[kind].classes,
                 "source": next(iter(entry.options.get(key, [])), ""),
@@ -213,9 +214,94 @@ async def edit_instance(hass, connection, msg):
     await save(hass, connection, msg, entry, options, removed)
 
 
-async def save(hass, connection, msg, entry, options, removed=None):
+@ws.websocket_command({
+    vol.Required("type"): "bastet_rooms/save_living",
+    vol.Required("room"): str,
+    vol.Optional("floor_area"): vol.Any(None, vol.Coerce(float)),
+    vol.Required("changes"): [{
+        vol.Required("key"): str,
+        vol.Optional("create"): bool,
+        vol.Optional("source"): str,
+        vol.Optional("name"): vol.All(str, vol.Length(max=80)),
+        vol.Optional("window"): WINDOW,
+        vol.Optional("priority"): vol.In(("low", "medium", "high")),
+        vol.Optional("switch"): str,
+    }],
+})
+@ws.require_admin
+@ws.async_response
+async def save_living(hass, connection, msg):
+    """Validate all edits before committing one room update and one reload."""
+    entry = hass.config_entries.async_get_entry(msg["room"])
+    if not entry or entry.domain != DOMAIN or entry.data.get("room_type") != "living_room":
+        connection.send_error(msg["id"], "invalid_room", "Unknown living room")
+        return
+    data = dict(entry.data)
+    options = dict(entry.options)
+    named = dict(options.get("instances", {}))
+    kinds = instances(entry)
+    if "floor_area" in msg:
+        area = msg["floor_area"]
+        if area is not None and (not isfinite(area) or area <= 0):
+            connection.send_error(msg["id"], "invalid_area", "Invalid room size")
+            return
+        data["floor_area"] = area
+    for change in msg["changes"]:
+        key = change["key"]
+        kind = kinds.get(key)
+        if not kind or (change.get("create") and (kind not in MULTIPLE or key != kind)):
+            connection.send_error(msg["id"], "invalid_property", "Invalid property")
+            return
+        if change.get("create"):
+            key = uuid4().hex
+        if "source" in change:
+            source = change["source"]
+            if source and not compatible(hass, PROPERTIES[kind], source):
+                connection.send_error(msg["id"], "invalid_source", "Invalid source")
+                return
+            options[key] = [source] if source else []
+        if kind not in MULTIPLE:
+            continue
+        item = {**named.get(key, {}), "kind": kind}
+        name = change.get("name", item.get("name", "")).strip()
+        if not name:
+            connection.send_error(msg["id"], "invalid_name", "Missing name")
+            return
+        item["name"] = name
+        if "window" in change:
+            window = change["window"]
+            blind = window.get("blind")
+            if (kind != "window" or any(v is not None and (not isfinite(v) or v < 0)
+                    for v in (window["glazing"], window.get("u_value")))):
+                connection.send_error(msg["id"], "invalid_area", "Invalid window")
+                return
+            if (blind and blind != item.get("window", {}).get("blind")
+                    and not compatible(hass, PROPERTIES["blind"], blind)):
+                connection.send_error(msg["id"], "invalid_source", "Invalid cover")
+                return
+            item["window"] = window
+        if "switch" in change:
+            switch = change["switch"]
+            if kind != "light" or (switch and not compatible(hass, PROPERTIES["switch"], switch)):
+                connection.send_error(msg["id"], "invalid_source", "Invalid switch")
+                return
+            item["switch"] = switch
+        if "priority" in change:
+            if kind not in ("energy", "power"):
+                connection.send_error(msg["id"], "invalid_property", "Invalid meter")
+                return
+            item["priority"] = change["priority"]
+        named[key] = item
+    if len({(v["kind"], v["name"].casefold()) for v in named.values()}) != len(named):
+        connection.send_error(msg["id"], "invalid_name", "Duplicate names")
+        return
+    options["instances"] = named
+    await save(hass, connection, msg, entry, options, data=data)
+
+
+async def save(hass, connection, msg, entry, options, removed=None, *, data=None):
     entries = hass.config_entries
-    if entries.async_update_entry(entry, options=options):
+    if entries.async_update_entry(entry, options=options, data=entry.data if data is None else data):
         if not await entries.async_reload(entry.entry_id):
             connection.send_error(msg["id"], "reload_failed", "Reload failed")
             return

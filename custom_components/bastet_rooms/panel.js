@@ -1,5 +1,6 @@
 const messages = {
   "en": {
+    "another":"Add another","choose":"Select an entity","size":"Size","uShort":"U-value",
     "more":"More options","expand":"Expand all","collapse":"Collapse all",
     "ambient":"Ambient", "activity":"Movement and occupancy", "offline":"No communication",
     "coverLine":"Window blind", "uValue":"U-value (W/m²K)", "priority":"Priority",
@@ -78,6 +79,7 @@ const messages = {
     "unknown": "Unknown"
   },
   "pt": {
+    "another":"Adicionar outro","choose":"Selecionar entidade","size":"Área","uShort":"Valor U",
     "more":"Mais opções","expand":"Expandir tudo","collapse":"Recolher tudo",
     "ambient":"Ambiente", "activity":"Movimento e ocupação", "offline":"Sem comunicação",
     "coverLine":"Persiana da janela", "uValue":"Valor U (W/m²K)", "priority":"Prioridade",
@@ -172,23 +174,6 @@ const sections = [
 const normalize = text => text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const style = `
-.living .category{border:0;border-radius:12px;padding:0 24px;margin:0 0 24px}
-.living .category>h2{margin:0;font:700 20px/24px Roboto,sans-serif}
-.living .toggle{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;padding:24px 0;min-height:72px}
-.living .toggle[aria-expanded=true] ha-icon{transform:rotate(180deg)}
-.living .category:has([aria-expanded=false].toggle)>:not(h2){display:none}
-.living .category:has([aria-expanded=true].toggle){padding-bottom:24px}
-.living .toggle[aria-expanded=true]{padding-bottom:16px;min-height:64px}
-.living .line{align-items:start;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,3fr)}
-.living input,.living select,.living .fixed{display:block;width:100%;height:56px;background:var(--input-fill-color,var(--secondary-background-color,#eee));border:0;border-radius:4px 4px 0 0;border-bottom:1px solid var(--secondary-text-color);padding:0 12px;font-weight:400}
-.living .fixed{padding-top:7px;overflow-wrap:anywhere}
-.living .reading,.living .cover,.living .priority{grid-column:1/-1}
-.living .reading output{padding:6px 9px;border-radius:4px;color:var(--success-color,#238636);background:color-mix(in srgb,currentColor 12%,transparent)}
-.living .reading .warning{color:var(--warning-color,#b65b00)}
-.living .cover summary{cursor:pointer;color:var(--primary-color);padding:10px 0}
-.living .priority{margin:4px 0}
-@media(max-width:600px){.living .line{grid-template-columns:1fr}.living .category{padding-inline:14px}}
-:host{display:block;height:100%;overflow:auto;color:var(--primary-text-color);background:var(--primary-background-color);font:16px var(--paper-font-body1_-_font-family,system-ui)}
 *{box-sizing:border-box}header,nav,.line{display:flex;align-items:center;gap:14px}
 header{height:60px;padding:0 16px;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,white)}
 main{max-width:950px;margin:auto;padding:28px 18px 90px}
@@ -239,11 +224,61 @@ form{max-width:550px;margin:20px auto}label{display:grid;gap:8px;margin:18px 0}
 .room-header h1{margin:0 12px 0 32px;font:400 20px/32px Roboto,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .room-header button{border:0;height:48px;display:grid;place-items:center;border-radius:50%;background:transparent}
 .room-header button:hover{background:var(--secondary-background-color)}
-.room-header + main{max-width:1024px;padding:24px 18px 80px 16px}
 .room-header + main>[role=alert]:empty{display:none}
 #room-actions{position:absolute;inset:52px 12px auto auto;margin:0;padding:4px;background:var(--card-background-color);color:inherit;border:0;border-radius:8px;box-shadow:0 3px 12px #0003}
 #room-actions button{border-radius:4px;width:100%}
-.living .named .alias,.living .named .picker input,.living .window-fields input,.living .window-fields select,.living .room-area input{height:56px}
+.room-header + main{max-width:none;padding:24px var(--ha-content-gutter,16px) 0}
+.living{font:14px/20px Roboto,sans-serif;--fill:var(--input-fill-color,var(--secondary-background-color,#f2f2f2))}
+.living [hidden]{display:none!important}
+.living .category{border:0;border-radius:12px;padding:0 24px;margin:0 0 24px}
+.living .category>h2{margin:0;font:700 20px/24px Roboto,sans-serif}
+.living .toggle{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;padding:24px 0}
+.living .toggle ha-icon{color:var(--secondary-text-color)}
+.living .toggle[aria-expanded=true] ha-icon{transform:rotate(180deg)}
+.living .category:has(.toggle[aria-expanded=false])>.block{display:none}
+.living .toggle[aria-expanded=true]{padding-bottom:16px}
+.living .block{padding-bottom:16px}
+.living .block:last-child{padding-bottom:24px}
+.living .block+.block{border-top:1px solid var(--divider-color,#ddd);padding-top:24px}
+.living h3{margin:0 0 8px;font:400 16px/19px Roboto,sans-serif;color:var(--secondary-text-color)}
+.living .entry+.entry{margin-top:12px}
+.living .fields{display:grid;grid-template-columns:var(--name,240px) minmax(0,1fr);gap:8px;align-items:start}
+.living .window{grid-template-columns:var(--name,240px) minmax(140px,1fr) 80px 80px var(--choice,180px) 48px}
+.living .energy,.living .power{grid-template-columns:var(--name,240px) minmax(110px,1fr) var(--choice,180px)}
+.living .light{grid-template-columns:var(--name,240px) repeat(2,minmax(120px,1fr))}
+.living .cover{margin-top:4px}
+.living .fields>*{min-width:0;position:relative;margin:0}
+.living .fields input,.living .fields select{height:56px;width:100%;border:0;border-bottom:1px solid var(--secondary-text-color,#777);border-radius:4px 4px 0 0;padding:0 16px;background:var(--fill);font:inherit}
+.living .fields :is(input,select):focus{outline:none;border-bottom:2px solid var(--primary-color,#03a9f4)}
+.living .field :is(input,select){padding-top:15px;text-overflow:ellipsis}
+.living .field span{position:absolute;left:16px;right:4px;top:8px;pointer-events:none;font-size:10px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--secondary-text-color,#666)}
+.living .field:has(input:enabled:placeholder-shown:not(:focus)) span{top:18px;font-size:14px;line-height:20px}
+.living .field:has(:disabled){opacity:.6;background:var(--divider-color,#ddd)}
+.living .field input:disabled{background:transparent}
+.living .area span,.living .picker>ha-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--secondary-text-color)}
+.living .picker input{padding-right:40px;text-overflow:ellipsis}
+.living .picker.linked input:not(:focus){padding:0 80px 0 16px}
+.living .picker.linked:has(small:not(:empty)) input:not(:focus){padding-bottom:18px}
+.living .window input[type=number]{appearance:textfield;padding-inline:12px}
+.living .window input::-webkit-inner-spin-button{appearance:none}
+.living .area input{padding-right:48px}
+.living .picker small{position:absolute;top:30px;left:16px;right:80px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;pointer-events:none;font-size:12px}
+.living .picker:focus-within small{display:none}
+.living .picker .clear,.living .blind-toggle{position:absolute;right:40px;top:8px;display:grid;place-items:center;background:transparent;padding:0;border:0;width:40px;height:40px}
+.living .fields .blind-toggle{position:relative;right:auto;width:48px}
+.living .fields button:hover{background:var(--divider-color,#eee)}
+.living .results{position:absolute;z-index:5;inset:56px 0 auto;background:var(--card-background-color,#fff);box-shadow:0 4px 12px #0002;border-radius:4px}
+.living .results small{position:static;display:block;white-space:normal}
+.living .reading{margin-top:4px;gap:8px;align-items:center}
+.living .reading output{margin:0;padding:6px 8px;border-radius:4px;color:var(--success-color,#238636);background:color-mix(in srgb,currentColor 12%,transparent)}
+.living .reading .warning{color:var(--warning-color,#b65b00)}
+.living .add,.living footer button{display:flex;align-items:center;justify-content:center;gap:4px;height:40px}
+.living .add{margin-top:16px;width:100%;border:0;border-radius:0;color:var(--primary-color,#0288d1);background:color-mix(in srgb,currentColor 12%,transparent)}
+.living footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:12px 0 18px;background:var(--primary-background-color,#fafafa);z-index:6}
+.living footer button{border-radius:24px;padding:0 16px}
+.living{container-type:inline-size}
+@container(max-width:850px){.living .block{--name:160px;--choice:126px}}
+@container(max-width:730px){.living .block{--name:116px;--choice:108px;overflow-x:auto}.living .fields{min-width:380px}.living .fields:is(.window,.cover){min-width:612px}.living .category{padding-inline:12px}.living .results{position:relative;inset:auto}.living .picker>ha-icon{top:28px}.living .fields:not(.window,.cover,.light,.energy,.power){min-width:300px}}
 `;
 
 class BastetHomes extends HTMLElement {
@@ -309,9 +344,10 @@ class BastetHomes extends HTMLElement {
       action.parentElement.hidePopover();
     };
     const back=this.root.querySelector("#back");
-    if(back) back.onclick=()=>{this.creating=false;this.selected=null;this.openRoom=null;this.retry();};
+    if(back) back.onclick=()=>{this.creating=false;this.selected=null;this.editor=null;this.retry();};
     const view=this.root.querySelector("#view");
     if(this.creating) return this.form(view);
+    if(living) return this.livingDetail(view,room);
     if(room) return this.detail(view,room);
     const add=`<button class="primary" id="add">＋ ${t("create")}</button>`;
     if(!this.data.rooms.length) {
@@ -375,12 +411,203 @@ class BastetHomes extends HTMLElement {
       }
     };
   }
+  livingDetail(view,room) {
+    const t=k=>this.t(k);
+    if(this.editor?.id!==room.id) {
+      this.expanded=new Set();
+      this.editor={id:room.id,area:room.floor_area??"",rows:room.properties.map(p=>({
+        ...p,kind:p.kind||p.key,original:p,name:p.name||"",source:p.source||"",priority:p.priority||"low",
+        window:{direction:"",glazing:null,u_value:null,blind:"",...p.window},
+        showBlind:!!p.window?.blind
+      }))};
+    }
+    const model=this.editor;
+    const groups=[
+      ["environment","ambient",["temperature","humidity","illuminance","co2"]],
+      ["structures","structures",["window","door","light","switch","blind"]],
+      ["meters","meters",["energy","power"]],["media","media",["tv"]],
+      ["movement","activity",["occupancy","motion"]]
+    ];
+    const number=v=>v===""||v==null?null:Number(v);
+    function payload(){
+      const changes=[];
+      for(const row of model.rows){
+        const prev=row.original;
+        const change={};
+        if(row.source!==(prev.source||"")) change.source=row.source;
+        if(row.kind==="light"&&(row.switch||"")!==(prev.switch||"")) change.switch=row.switch;
+        if(row.kind==="window"){
+          const w=row.window,old=prev.window||{};
+          if(w.direction!==(old.direction||"")||w.blind!==(old.blind||"")||
+             number(w.glazing)!==(old.glazing??null)||number(w.u_value)!==(old.u_value??null))
+            change.window={...w,glazing:number(w.glazing),u_value:number(w.u_value)};
+        }
+        if(row.priority!==(prev.priority||"low")) change.priority=row.priority;
+        if(row.name.trim()!==(prev.name||"")) change.name=row.name.trim();
+        if(!Object.keys(change).length) continue;
+        if(row.multiple&&!row.name.trim()){
+          let index=1;
+          const taken=new Set([...model.rows,...changes].map(r=>r.name?.toLowerCase()));
+          do {change.name=t(row.kind)+" "+index++;} while(taken.has(change.name.toLowerCase()));
+        }
+        changes.push({key:row.key,create:!!row.create,...change});
+      }
+      const result={room:room.id,changes};
+      if(number(model.area)!==(room.floor_area??null)) result.floor_area=number(model.area);
+      return result;
+    }
+    view.className="living";
+    view.innerHTML=`<div class="groups"></div><footer hidden><span role="alert"></span>
+      <button class="primary"><ha-icon icon="mdi:content-save-outline"></ha-icon>${t("save")}</button></footer>`;
+    const footer=view.querySelector("footer");
+    const dirty=()=>{
+      const msg=payload();
+      footer.hidden=!msg.changes.length&&!("floor_area" in msg)&&!view.querySelector("input:invalid");
+      footer.querySelector("span").textContent="";
+    };
+    const field=(label,content)=>`<label class="field"><span>${esc(label)}</span>${content}</label>`;
+    const fixed=(label,value)=>field(label,`<input disabled value="${esc(value)}">`);
+    const numeric=(key,value,label)=>field(label,`<input name="${key}" placeholder=" " type="number" step="any" min="0" value="${esc(value)}">`);
+    const picker=(key,label)=>`<div class="picker" data-field="${key}">
+      <input role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-label="${esc(label)}" placeholder="${t("choose")}">
+      <small></small><button class="clear" aria-label="${t("unlink")}"><ha-icon icon="mdi:close"></ha-icon></button>
+      <ha-icon icon="mdi:menu-down"></ha-icon><div class="results" role="listbox" hidden></div></div>`;
+    let sequence=0;
+    const wire=(box,row,key)=>{
+      const data=key==="blind"?row.window:row;
+      const input=box.querySelector("input"), list=box.querySelector(".results");
+      list.id="choices-"+sequence++;
+      input.setAttribute("aria-controls",list.id);
+      const sync=()=>{
+        const id=data[key]||"",entity=this.h.entities?.[id],device=this.h.devices?.[entity?.device_id];
+        const title=this.h.states[id]?.attributes?.friendly_name||entity?.name||id;
+        const info=[entity?.platform,device?.name_by_user||device?.name].filter(Boolean).join(" · ")||(title===id?"":id);
+        box.classList.toggle("linked",!!id);
+        box.querySelector("small").textContent=info;
+        box.querySelector(".clear").hidden=!id;
+        const spec=key==="source"?row:{domain:key==="blind"?"cover":"switch",classes:[]};
+        this.picker(box,room,{...spec,source:id,display:title},choose);
+      };
+      const choose=id=>{
+        data[key]=id;
+        sync();
+        dirty();
+        this.updateValues();
+      };
+      box.querySelector(".clear").onclick=()=>choose("");
+      sync();
+    };
+    const drawRow=(block,row)=>{
+      const kind=row.kind, w=row.window;
+      const el=document.createElement("div");
+      el.className="entry";
+      el.dataset.kind=kind;
+      const directions=["","N","NE","E","SE","S","SW","W","NW"];
+      const meter=kind==="energy"||kind==="power";
+      el.innerHTML=`<div class="fields ${kind}">
+        ${row.multiple?field(t("name"),`<input class="alias" placeholder=" " maxlength="80" name="name" value="${esc(row.name)}">`):fixed(t("name"),t(kind))}
+        ${picker("source",t(kind))}
+        ${kind==="light"?picker("switch",t("switch")):""}
+        ${meter?field(t("priority"),`<select name="priority">${["low","medium","high"].map(v=>option(v,t(v),row.priority)).join("")}</select>`):""}
+        ${kind==="window"?numeric("glazing",w.glazing,t("size"))+numeric("u_value",w.u_value,t("uShort"))+
+          field(t("direction"),`<select name="direction">${directions.map((d,i)=>option(d,t("directions")[i],w.direction)).join("")}</select>`)+
+          `<button class="blind-toggle" aria-label="${t("coverLine")}"></button>`:""}
+        </div>
+        ${kind==="window"?`<div class="fields cover">${fixed(t("coverLine"),t("blind"))}${picker("blind",t("blind"))}</div>`:""}
+        <div class="reading"><output></output><small>${esc(row.entity)}</small></div>`;
+      block.append(el);
+      const output=el.querySelector("output");
+      output.model=row;
+      for(const box of el.querySelectorAll(".picker")) wire(box,row,box.dataset.field);
+      for(const input of el.querySelectorAll("[name]")){
+        const target=["glazing","u_value","direction"].includes(input.name)?w:row;
+        input.oninput=input.onchange=()=>{target[input.name]=input.value;dirty();};
+      }
+      if(kind==="window"){
+        const toggle=el.querySelector(".blind-toggle"),cover=el.querySelector(".cover");
+        const show=()=>{
+          cover.hidden=!row.showBlind;
+          toggle.setAttribute("aria-expanded",String(row.showBlind));
+          toggle.innerHTML=`<ha-icon icon="mdi:${row.showBlind?"minus":"plus"}"></ha-icon>`;
+        };
+        toggle.onclick=()=>{row.showBlind=!row.showBlind;show();};
+        show();
+      }
+    };
+    for(const [id,title,kinds] of groups){
+      const section=document.createElement("section");
+      section.className="category";
+      section.dataset.section=id;
+      section.innerHTML=`<h2><button class="toggle" aria-expanded="${this.expanded.has(id)}">${t(title)}<ha-icon icon="mdi:chevron-down"></ha-icon></button></h2>`;
+      view.querySelector(".groups").append(section);
+      const toggle=section.querySelector(".toggle");
+      toggle.onclick=()=>{
+        if(this.expanded.has(id)) this.expanded.delete(id); else this.expanded.add(id);
+        toggle.setAttribute("aria-expanded",String(this.expanded.has(id)));
+      };
+      if(id==="structures"){
+        section.insertAdjacentHTML("beforeend",`<div class="block"><h3>${t("size")}</h3><div class="fields">
+          ${fixed(t("name"),t("size"))}<div class="area"><input aria-label="${t("floorArea")}" type="number" min="0" step="any" value="${esc(model.area)}"><span>m²</span></div></div></div>`);
+        const area=section.querySelector(".area input");
+        area.oninput=()=>{model.area=area.value;dirty();};
+      }
+      for(const kind of kinds){
+        const rows=model.rows.filter(r=>r.kind===kind);
+        if(!rows.length) continue;
+        const block=document.createElement("div");
+        block.className="block";
+        block.innerHTML=`<h3>${t(kind)}</h3>`;
+        section.append(block);
+        const entries=document.createElement("div");
+        block.append(entries);
+        rows.forEach(row=>drawRow(entries,row));
+        if(rows[0].multiple){
+          const add=document.createElement("button");
+          add.className="add";
+          add.innerHTML=`<ha-icon icon="mdi:plus"></ha-icon>${t("another")}`;
+          add.onclick=()=>{
+            const base=rows[0];
+            const row={key:kind,kind,multiple:true,create:true,original:{},source:"",name:"",
+              domain:base.domain,classes:base.classes,priority:"low",window:{direction:"",blind:""}};
+            model.rows.push(row);
+            drawRow(entries,row);
+            this.updateValues();
+            entries.lastElementChild.querySelector(".alias").focus();
+          };
+          block.append(add);
+        }
+      }
+    }
+    footer.querySelector("button").onclick=async()=>{
+      const invalid=view.querySelector("input:invalid");
+      if(invalid){
+        const toggle=invalid.closest("section").querySelector(".toggle");
+        if(toggle.ariaExpanded==="false") toggle.click();
+        invalid.reportValidity();return;
+      }
+      const msg=payload();
+      const alert=footer.querySelector("span");
+      if(msg.floor_area!=null&&msg.floor_area<=0){alert.textContent=t("areaError");return;}
+      this.root.querySelector("main").inert=true;
+      this.root.querySelector("header").inert=true;
+      try{
+        this.data=await this.call("save_living",msg);
+        this.editor=null;
+        const expanded=this.expanded;
+        this.render();
+        for(const toggle of this.root.querySelectorAll(".toggle"))
+          if(expanded.has(toggle.closest("section").dataset.section)) toggle.click();
+      }catch(e){
+        this.root.querySelector("main").inert=false;
+        this.root.querySelector("header").inert=false;
+        alert.textContent=t(["invalid_name","reload_failed"].includes(e.code)?e.code:"saveError");
+      }
+    };
+    dirty();
+    this.updateValues();
+  }
   detail(view,room) {
     const t=this.t.bind(this);
-    const living=room.kind==="living_room";
-    view.classList.toggle("living",living);
-    if(this.openRoom!==room.id) {this.openRoom=room.id;this.expanded=new Set();}
-    const groups=living?[sections[0],sections[2],sections[4],sections[3],sections[1]]:sections;
     const rows=[];
     for(const base of room.properties) {
       if(!base.multiple) {rows.push(base);continue;}
@@ -392,21 +619,19 @@ class BastetHomes extends HTMLElement {
       rows.push({...base,source:"",name:"",entity:null,draft:true,create:!spare,
         key:spare?.key||base.kind});
     }
-    const category=p=>groups.findIndex(([, ,types])=>types.includes(p.kind||p.key));
+    const category=p=>sections.findIndex(([, ,types])=>types.includes(p.kind||p.key));
     rows.sort((a,b)=>category(a)-category(b));
     const labels=rows.map(p=>esc(p.name||t(p.kind||p.key)));
     const draftId=p=>room.id+"/"+p.kind+"/"+(p.draft?"new":p.key);
-    view.innerHTML=(living?"":`<p>${t("instructions")}</p>`)+groups.map(([id,icon],index)=>
-      `<section class="category" data-section="${id}"><h2>${living?
-        `<button class="toggle" aria-expanded="${this.expanded.has(id)}">${t(({environment:"ambient",movement:"activity"})[id]||id)}<ha-icon icon="mdi:chevron-down"></ha-icon></button>`:
-        `<ha-icon icon="${icon}"></ha-icon>${t(id)}`}</h2>`+
+    view.innerHTML=`<p>${t("instructions")}</p>`+sections.map(([id,icon],index)=>
+      `<section class="category" data-section="${id}"><h2><ha-icon icon="${icon}"></ha-icon>${t(id)}</h2>`+
       rows.map((p,i)=>category(p)!==index?"":`
-        ${(p.multiple && rows[i-1]?.kind!==p.kind)||(living&&!p.multiple)?`<h3 class="group">${t(p.kind||p.key)}</h3>`:""}
+        ${p.multiple && rows[i-1]?.kind!==p.kind?`<h3 class="group">${t(p.kind)}</h3>`:""}
         <div class="line${p.multiple?" named":""}${p.draft?" draft":""}" data-kind="${esc(p.kind||p.key)}"><div>
         ${p.multiple?`<input class="alias" maxlength="80" aria-label="${t("alias")} · ${labels[i]}"
           placeholder="${p.kind==="occupancy"?t("zone"):p.kind==="tv"?t("deviceExample"):t("alias")}"
-          value="${esc(this.drafts.get(draftId(p))??p.name??"")}">`:living?`<span class="fixed"><small>${t("alias")}</small>${labels[i]}</span>`:`<strong>${labels[i]}</strong>`}
-        ${p.draft||living?"":`<output data-key="${p.key}"></output><small>${esc(p.entity)}</small>`}
+          value="${esc(this.drafts.get(draftId(p))??p.name??"")}">`:`<strong>${labels[i]}</strong>`}
+        ${p.draft?"":`<output data-key="${p.key}"></output><small>${esc(p.entity)}</small>`}
         ${p.multiple&&(!p.draft||p.kind==="window")?`<div class="actions"><button data-action="save" hidden>${t("save")}</button>
           ${!p.draft&&p.key!==p.kind?`<button data-action="remove">${t("remove")}</button>`:""}</div>`:""}
         <small role="alert"></small></div>
@@ -414,15 +639,8 @@ class BastetHomes extends HTMLElement {
           aria-label="${labels[i]}" aria-autocomplete="list" aria-expanded="false" aria-controls="list-${i}"
           placeholder="${t(messages.en["find_"+p.kind]?"find_"+p.kind:p.create?"next":"search")}">
           <div class="results" role="listbox" id="list-${i}" hidden></div></div>
-          ${living&&p.source?`<div class="reading"><output data-key="${p.key}"></output><small>${esc(p.entity)}</small></div>`:""}
-          ${living&&["power","energy"].includes(p.kind)?`<label class="priority">${t("priority")}<select name="priority">${["low","medium","high"].map(v=>option(v,t(v),p.draft?"low":p.priority)).join("")}</select></label>`:""}
-          ${p.kind==="window"?this.windowFields(room,p,draftId(p),i):""}</div>`
+          ${p.kind==="window"?this.windowFields(room,p,draftId(p)):""}</div>`
       ).join("")+"</section>").join("");
-    for(const button of view.querySelectorAll(".toggle")) button.onclick=()=>{
-      const id=button.closest("section").dataset.section;
-      if(this.expanded.has(id)) this.expanded.delete(id); else this.expanded.add(id);
-      button.setAttribute("aria-expanded",String(this.expanded.has(id)));
-    };
     this.roomArea(view.querySelector('[data-section="structures"]'),room);
     view.querySelectorAll(".line").forEach((line,i)=>{
       const p=rows[i], alias=line.querySelector(".alias"), save=line.querySelector("[data-action=save]");
@@ -430,16 +648,12 @@ class BastetHomes extends HTMLElement {
       if(remove) remove.onclick=()=>this.confirmRemoval(room,p);
       const id=draftId(p);
       const direction=line.querySelector("[name=direction]"), glazing=line.querySelector("[name=glazing]");
-      const u=line.querySelector("[name=uValue]"), cover=line.querySelector(".cover .picker");
-      const priority=line.querySelector("[name=priority]");
-      let blind=this.windowDrafts.get(id)?.blind??(p.draft?"":p.window?.blind||"");
       if(direction) {
         const change=()=>{
-          this.windowDrafts.set(id,{direction:direction.value,glazing:glazing.value,uValue:u?.value,blind});
+          this.windowDrafts.set(id,{direction:direction.value,glazing:glazing.value});
           save.hidden=false;
         };
         direction.onchange=glazing.oninput=change;
-        if(u) u.oninput=change;
         const legacy=line.querySelector("[name=legacy]");
         if(legacy) legacy.onchange=()=>{
           const opening=room.openings[legacy.value];
@@ -453,19 +667,17 @@ class BastetHomes extends HTMLElement {
       const submit=async source=>{
         let name=alias?.value.trim();
         const error=line.querySelector("[role=alert]");
-        if((glazing&&!glazing.reportValidity())||(u&&!u.reportValidity())) return;
-        if(source===undefined&&!name&&!direction&&!priority) {error.textContent=t("invalid_name");return;}
-        if((p.draft||direction||priority)&&!name) {
+        if(glazing&&!glazing.reportValidity()) return;
+        if(source===undefined&&!name&&!direction) {error.textContent=t("invalid_name");return;}
+        if((p.draft||direction)&&!name) {
           let n=1;
           do {name=t(p.kind)+" "+n++;} while(rows.some(r=>r.kind===p.kind&&r.name===name));
         }
-        const named=name&&(name!==p.name||direction||priority)&&source!=="";
+        const named=name&&(name!==p.name||direction)&&source!=="";
         const fields={room:room.id,key:p.key};
         if(source!==undefined) fields.source=source;
         if(named) Object.assign(fields,{name,action:p.create?"add":"rename"});
         if(named&&direction) fields.window={direction:direction.value,glazing:glazing.value===""?null:glazing.valueAsNumber};
-        if(named&&u) Object.assign(fields.window,{blind,u_value:u.value===""?null:u.valueAsNumber});
-        if(named&&priority) fields.priority=priority.value;
         const controls=this.root.querySelectorAll("button,input,select");
         controls.forEach(el=>el.disabled=true);
         try {
@@ -495,11 +707,6 @@ class BastetHomes extends HTMLElement {
         };
       }
       this.picker(line.querySelector(".picker"),room,p,submit);
-      if(cover) this.picker(cover,room,{domain:"cover",classes:[],source:blind},source=>{
-        blind=source;
-        return submit();
-      });
-      if(priority&&!p.draft) priority.onchange=()=>submit();
     });
     this.updateValues();
   }
@@ -533,7 +740,7 @@ class BastetHomes extends HTMLElement {
     if(first) first.insertAdjacentHTML("beforebegin",`<div class="summary">${t("window")} × ${windows.length} ·
       ${t(known.length===windows.length?"total":"partial")} · ${known.length?sum.toLocaleString(this.h.language)+" m²":"—"}</div>`);
   }
-  windowFields(room,p,id,i) {
+  windowFields(room,p,id) {
     const t=this.t.bind(this), data=this.windowDrafts.get(id)??(p.draft?{}:p.window||{});
     const directions=["","N","NE","E","SE","S","SW","W","NW"];
     const previous=room.openings||[];
@@ -542,10 +749,7 @@ class BastetHomes extends HTMLElement {
         ${previous.map((o,i)=>option(i,[o.name||t("opening")+" "+(i+1),t("directions")[directions.indexOf(o.direction)],o.glazing==null?"—":o.glazing+" m²"].join(" · "))).join("")}</select></label>`:""}
       <label>${t("direction")}<select name="direction">${directions.map((d,i)=>option(d,t("directions")[i],data.direction)).join("")}</select></label>
       <label>${t("glazing")}<input type="number" inputmode="decimal" step="any" min="0" name="glazing" value="${esc(data.glazing??"")}"></label>
-      ${room.kind==="living_room"?`<label>${t("uValue")}<input type="number" step="any" min="0" name="uValue" value="${esc(data.uValue??data.u_value??"")}"></label>`:""}
-    </div>${room.kind==="living_room"?`<details class="cover" ${data.blind?"open":""}><summary>${t("coverLine")}</summary>
-      <div class="picker"><input type="search" role="combobox" aria-label="${t("coverLine")}" aria-controls="cover-${i}" aria-expanded="false" autocomplete="off" placeholder="${t("find_blind")}">
-      <div class="results" role="listbox" id="cover-${i}" hidden></div></div></details>`:""}`;
+    </div>`;
   }
   confirmRemoval(room,p) {
     const t=this.t.bind(this);
@@ -582,7 +786,7 @@ class BastetHomes extends HTMLElement {
     const input=box.querySelector("input"), list=box.querySelector(".results");
     const t=this.t.bind(this);
     const current=this.h.states[p.source]?.attributes.friendly_name;
-    const saved=current ? current+" · "+p.source : p.source;
+    const saved=p.display??(current ? current+" · "+p.source : p.source);
     input.value=saved;
     let items=[], active=-1;
     const open=()=>{
@@ -614,7 +818,7 @@ class BastetHomes extends HTMLElement {
       const exact=items.find(item=>item.id===query);
       const matches=exact?[exact]:items.filter(item=>words.every(word=>item.search.includes(word)));
       let group, html="";
-      if(!query && p.source) html=`<div role="option" data-id="">${t("unlink")}</div>`;
+      if(!query && p.source && p.display===undefined) html=`<div role="option" data-id="">${t("unlink")}</div>`;
       for(const item of matches) {
         if(item.local!==group) {
           group=item.local;
@@ -664,10 +868,17 @@ class BastetHomes extends HTMLElement {
   }
   updateValues() {
     if(!this.room) return;
-    for(const p of this.room.properties) {
-      const out=this.root.querySelector('[data-key="'+p.key+'"]');
+    const living=this.room.kind==="living_room";
+    for(const item of living?this.root.querySelectorAll(".entry output"):this.room.properties) {
+      const p=living?item.model:item;
+      if(living){
+        item.parentElement.hidden=!p.source;
+        if(!p.source) continue;
+        item.dataset.key=p.key;
+      }
+      const out=living?item:this.root.querySelector('[data-key="'+p.key+'"]');
       if(!out) continue;
-      const s=this.h.states[p.entity];
+      const s=this.h.states[living&&p.original.source!==p.source?p.source:p.entity];
       let text=!p.source?this.t("unassigned"):
         !s||s.state==="unavailable"?this.t("unavailable"):
         s.attributes?.source_status==="degraded"?this.t("degraded"):
