@@ -1,8 +1,10 @@
 # Bastet Homes
 
+[Release 0.2.7](https://github.com/Tjda/bastet-ha/releases/tag/0.2.7) · [Upgrade notes](#helper-ids-and-upgrades) · [Docker preview](tests/preview/README.md)
+
 Bastet Homes is a local Home Assistant integration that gives each room a stable set of sensors. You can set up your home before you own any devices, then connect physical sensors as you install them.
 
-Suppose your bedroom fan turns on when the temperature rises above 25 °C. Point the automation at `sensor.bastet_main_bedroom_temperature`. If the thermometer breaks, select its replacement in Bastet Homes. The automation and any dashboards using that room entity keep working without edits.
+Suppose your bedroom fan turns on when the temperature rises above 25 °C. Point the automation at `sensor.bastet_temperature_main_bedroom`. If the thermometer breaks, select its replacement in Bastet Homes. The automation and any dashboards using that room entity keep working without edits.
 
 ## How it works
 
@@ -10,8 +12,8 @@ The **Bastet Homes** sidebar starts empty on a fresh installation. When you crea
 
 | Room entity | Example source | What happens when you change the source |
 | --- | --- | --- |
-| `sensor.bastet_main_bedroom_temperature` | `sensor.bedside_temperature` | The same room entity starts reporting the new thermometer's readings. |
-| `binary_sensor.bastet_main_bedroom_window` | `binary_sensor.left_window_contact` | The room entity follows the newly selected contact sensor. |
+| `sensor.bastet_temperature_main_bedroom` | `sensor.bedside_temperature` | The same room entity starts reporting the new thermometer's readings. |
+| `binary_sensor.bastet_window_main_bedroom` | `binary_sensor.left_window_contact` | The room entity follows the newly selected contact sensor. |
 
 Bastet listens for state changes and saves your choices in Home Assistant. It requires no YAML, external database, or cloud account for everyday operation.
 
@@ -21,14 +23,11 @@ The sidebar follows each user's Home Assistant language. Portuguese locales use 
 
 The project targets Home Assistant **2026.12.2**. You need an administrator account to use the sidebar.
 
-### Marketplace
+### HACS
 
-1. Open **Settings → Marketplace** and select **Add from link**.
-2. Enter `https://github.com/Tjda/bastet-ha`. Connect GitHub if prompted.
-3. Choose **Integration** if asked for the repository type.
-4. Install **Bastet Homes** and restart Home Assistant.
-
-Future releases appear under **Settings → Updates**. Restart Home Assistant after installing an update. See the [Home Assistant Marketplace guide](https://www.home-assistant.io/integrations/marketplace/) for details.
+1. In HACS, open **Custom repositories** and add `https://github.com/Tjda/bastet-ha` as **Integration**.
+2. Find **Bastet Homes**, download the release and restart Home Assistant.
+3. For updates, review the [changelog](CHANGELOG.md), install the new version and restart. Hard-refresh the browser if the previous panel is still visible.
 
 ### Manual installation
 
@@ -46,35 +45,46 @@ The internal domain is still `bastet_rooms`. If you are upgrading from Bastet Ro
 3. Enter **Main Bedroom**, choose **Bedroom**, and optionally select a floor. If the area already exists, select it from the area list.
 4. Select **Create room**. You can leave every property unassigned.
 5. Under **Temperature**, type part of a thermometer's name or entity ID. Compatible sensors in the same area appear first. Select a result to save, or press Enter when only one match remains.
-6. Open **Developer Tools → States** and search for `bastet_main_bedroom`. Use the actual entity IDs shown there in your automations. Home Assistant may add a suffix if an ID is already taken.
+6. Open **Developer Tools → States** and search for `_main_bedroom`. Use the actual entity IDs shown there in your automations. Home Assistant may add a suffix if an ID is already taken.
 
 The sidebar groups rooms by Home Assistant floor, lowest level first. Rooms without an assigned floor appear under **No floor**. To move a room, change its area's floor in Home Assistant.
 
-Search ignores capitalization and accents. You can enter words in any order, use the arrow keys to highlight a match, and press Enter to select it. Press Escape to cancel. To replace a source, select another one in the same row. To disconnect it, open the field and select **Unlink**. Both actions preserve the room entity. Saving a change briefly reloads that room.
+Search ignores capitalization and accents. You can enter words in any order, use the arrow keys to highlight a match, and press Enter to select it. Press Escape to cancel. To replace a source, select another one in the same row. Saving a change briefly reloads that room.
 
-## Room sections
+## Living room editor
 
-- **Environment** shows temperature, humidity, illuminance in lux and CO₂.
-- **Movement** groups occupancy and motion.
-- **Structures** groups windows, doors, lights, switches and blinds. Enter the room's floor area in m² and select **Save**.
-- **Media** supports multiple named TVs, game consoles, speakers and other devices exposed as Home Assistant media players.
-- **Energy** shows instantaneous power (W) and cumulative energy readings (kWh). Give each meter its own name. Readings are independent, so overlapping meters are never added together.
+Choose **Living room** as the room type. The room name can be anything. All five groups start collapsed. Expand individual groups or use the header menu. Select **Add another** for an additional named row. Use **×** to clear a source. The single **Save** button appears when you make changes. Save before leaving the room.
 
-### Window details
+| Group | What to configure |
+| --- | --- |
+| Ambient | Temperature, humidity, illuminance and CO₂. These labels are fixed. |
+| Structures | Floor area in m², windows, doors and lights. Each light can reference a switch. |
+| Energy | One meter list accepts power (W) and energy (kWh). Give each meter a name and a low, medium or high priority. Priority is metadata. Readings are independent. |
+| Media | TVs, consoles and speakers exposed as `media_player` entities. |
+| Movement and occupancy | Separate named occupancy and motion sources, such as PC zone and Sofa zone. |
 
-Each window in **Structures** has its own compass direction and glazed area in m². Enter the name and select **Save** to record a window without a contact sensor. Leave unknown dimensions blank. The summary shows a partial area when measurements are missing.
+### Window and blind example
 
-If you saved openings in 0.2.3, select **Copy a previous opening** on the matching window and save it. The original list remains available because it may include doors or openings without a matching window.
+1. In **Structures**, name a window **Patio** and select its contact sensor. Optionally enter the glazed area in m², U-value in W/(m²·K) and compass direction.
+2. Select **+** beside the window to reveal the blind selector. Choose a `cover` entity and save.
+3. Read the two lines below the fields. The first reports the contact state. The second reports the blind state and its position when supplied. Each has its own communication warning.
+4. **−** hides the selector. To disconnect the blind, clear its selection with **×** and save. This removes its paired helper and leaves the window intact.
+
+Bastet reports state. Use the original entities to control devices. A switch paired with a light is a stored reference. Only paired blinds generate an additional child helper.
+
+### Other room types
+
+Bedrooms, kitchens, bathrooms, offices and garages use the original editor. Selecting a source saves that mapping immediately. Use **Unlink** to disconnect it. Repeatable properties have a trailing blank row. Switches and blinds have separate sections within Structures. The legacy opening picker lets you copy earlier window measurements.
+
+## Helper IDs and upgrades
+
+New IDs follow `domain.bastet_name_room`. For **Patio** in **Living Room**, the expected IDs are `binary_sensor.bastet_patio_living_room` and `sensor.bastet_blind_patio_living_room`. The editor previews IDs while you type. Use the registered IDs shown after saving, since collisions can add a suffix.
+
+**When upgrading to 0.2.7 or renaming an entry**, check automations, templates and dashboards that use literal entity IDs. Generated IDs for named helpers can change. Their internal registry unique IDs stay stable. Replacing a source without renaming the helper keeps its identity. Existing unnamed helpers may retain older IDs.
 
 ## Supported rooms and properties
 
-Living rooms, bedrooms, kitchens, bathrooms, offices, and garages share fourteen property types. Each entity accepts one source. The selector checks the source's Home Assistant domain and, for sensors, its device class.
-
-**Occupancy, motion, window, door, light, switch, blind, media, power and energy** each support multiple named entities. In Occupancy, type **PC zone** and select its presence sensor. A blank row appears underneath. Type **Sofa zone** there and select a second sensor. Each zone reports independently. A blank row creates no extra entity until you select a source. To rename a linked entry, edit its name and press Enter or select **Save**.
-
-Choose a light for each lamp, a cover for each blind and a media player for each TV or console. These entities report state only. Use the original Home Assistant entities to control the devices. Blind position is shown only when the source reports it.
-
-Renaming keeps the entity ID. Removing an extra entry deletes its virtual entity and mapping. The first entry can be renamed or unlinked. Mapped or named Presence entries move to Occupancy with their IDs and sources preserved. Unused default Presence entities are removed.
+All six room types share fourteen base properties. Each helper reads one compatible source. The selector checks its domain and, where applicable, device class.
 
 | Property | Accepted device classes or source domain | Unit or state |
 | --- | --- | --- |
@@ -111,6 +121,8 @@ Avoid linking a template that reads from the same Bastet room entity. Do not rel
 Removing the sidebar entry leaves room entries intact. To remove an individual room, delete its entry under **Settings → Devices & services**. The native area and physical devices remain. Recreating the room gives its entities new unique IDs.
 
 ## Development and testing
+
+For manual testing before publishing, follow the [local Docker preview guide](tests/preview/README.md). The preview serves your working copy on port 8124 and uses simulated devices.
 
 Run the integration test from the repository root in PowerShell with Docker Desktop set to Linux containers.
 

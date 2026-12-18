@@ -1,12 +1,15 @@
-# Milestones
-1. Local MVP with six templates, ten independent properties and single sources.
-2. Release gate: confirm repository owner and URLs, validate Marketplace and
-   HACS, test HA OS, frontend accessibility and both locales with hardware.
-3. Add entrance, hallway, dining room, laundry, storage, garden, balcony,
-   technical and custom templates. Extend base with air quality, noise,
-   occupancy history, counts, covers, HVAC, lighting and energy totals.
-   Add sofa/media, bed/sleep, cooking/cold storage, leak/extraction,
-   desk/meetings and vehicle/charging properties. Use native helpers for modes.
-4. Add ordered fallback, mean, weighted mean, median, extrema, any/all and
-   freshest sample with explicit missing-data policies. Then derived occupancy,
-   objects, actuator permissions, simulation and dashboard generation.
+# Bastet Homes roadmap
+
+## Shipped in 0.2.7 and earlier
+
+Six room templates share fourteen base properties. The living room editor adds
+batch saving, paired window and blind readings, inline switch links, a unified
+meter list and helper ID previews. The local Docker preview uses simulated
+devices. See the [release history](CHANGELOG.md).
+
+## Proposed work
+
+- Extend the living room editing experience to the other five templates.
+- Verify HACS upgrades, accessibility and both locales on Home Assistant OS with physical devices.
+- Explore additional room templates, air quality measurements, HVAC and energy totals.
+- Evaluate multi-source fallback and aggregation with explicit missing-data policies.
