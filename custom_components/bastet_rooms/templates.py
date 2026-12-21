@@ -40,7 +40,7 @@ PROPERTIES = {
     "light": Property("light", source_domain="light"),
     "switch": Property(None, source_domain="switch"),
     "tv": Property("enum", source_domain="media_player",
-                   states=("off", "on", "standby", "idle", "playing", "paused", "buffering")),
+                      states=("off", "on", "standby", "idle", "playing", "paused", "buffering", "online", "offline")),
     "blind": Property("enum", source_domain="cover",
                       states=("open", "closed", "opening", "closing")),
     "power": Property("power", "W"),

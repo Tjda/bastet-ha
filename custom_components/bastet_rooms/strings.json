@@ -113,6 +113,18 @@
           "source": "Source"
         }
       },
+      "source_online": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Online\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "source_offline": {
+        "description": "In this room — {nearby}\n\nCurrent source — {current} · Offline\n\nClear the field and save to unlink.",
+        "data": {
+          "source": "Source"
+        }
+      },
       "source_buffering": {
         "description": "In this room — {nearby}\n\nCurrent source — {current} · Buffering\n\nClear the field and save to unlink.",
         "data": {
@@ -195,7 +207,9 @@
           "idle": "Idle",
           "playing": "Playing",
           "paused": "Paused",
-          "buffering": "Buffering"
+          "buffering": "Buffering",
+          "online": "Online",
+          "offline": "Offline"
         }
       },
       "blind": {

@@ -113,6 +113,18 @@
           "source": "Fonte"
         }
       },
+      "source_online": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Online\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
+      "source_offline": {
+        "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · Offline\n\nLimpe o campo e guarde para remover a associação.",
+        "data": {
+          "source": "Fonte"
+        }
+      },
       "source_buffering": {
         "description": "Nesta divisão — {nearby}\n\nFonte atual — {current} · A carregar\n\nLimpe o campo e guarde para remover a associação.",
         "data": {
@@ -195,7 +207,9 @@
           "idle": "Inativa",
           "playing": "A reproduzir",
           "paused": "Em pausa",
-          "buffering": "A carregar"
+          "buffering": "A carregar",
+          "online": "Online",
+          "offline": "Offline"
         }
       },
       "blind": {

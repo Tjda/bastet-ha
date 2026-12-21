@@ -1,0 +1,6 @@
+{
+  "domain": "preview_outlets",
+  "name": "Bastet disposable outlet fixtures",
+  "version": "1.0.0",
+  "after_dependencies": ["bastet_rooms", "template"]
+}

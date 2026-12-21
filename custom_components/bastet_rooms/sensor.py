@@ -2,10 +2,12 @@
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 
 from .entity import RoomProperty, generate
+from .energy import setup_usage
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(generate(entry, "sensor", Measurement, language=hass.config.language))
+    await setup_usage(hass, entry, async_add_entities)
 
 
 class Measurement(RoomProperty, SensorEntity):

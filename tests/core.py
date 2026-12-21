@@ -162,12 +162,24 @@ async def main():
         await edit("rename","window","Patio",window=WINDOW({
             "direction":"SW","glazing":2.4,"blind":"cover.patio","u_value":1.3}))
         await edit("rename","energy","Meter",priority="high")
+        props = await edit("rename","door","Entrance",direction="NE")
+        assert next(p for p in props if p["key"] == "door")["direction"] == "NE"
         window_uid = registry.async_get("binary_sensor.bastet_patio_sala").unique_id
         blind_uid = registry.async_get("sensor.bastet_blind_patio_sala").unique_id
         await edit("rename","window","Garden")
         assert registry.async_get("binary_sensor.bastet_garden_sala").unique_id == window_uid
         blind_id = "sensor.bastet_blind_garden_sala"
         assert registry.async_get(blind_id).unique_id == blind_uid
+        cover_id = "cover.bastet_blind_garden_sala"
+        states.async_set("cover.patio", "closed", {"current_position": 0, "supported_features":15})
+        await hass.async_block_till_done()
+        assert states.is_state(cover_id, "closed")
+        assert states.get(cover_id).attributes["supported_features"] == 15
+        assert states.get(cover_id).attributes["current_position"] == 0
+        states.async_set("cover.patio", "opening", {"current_position": 45, "supported_features":11})
+        await hass.async_block_till_done()
+        assert states.is_state(cover_id, "opening")
+        assert states.get(cover_id).attributes["supported_features"] == 11
         states.async_set("cover.patio", "closed", {"current_position": 0})
         await hass.async_block_till_done()
         assert states.is_state(blind_id, "closed")
@@ -180,6 +192,28 @@ async def main():
         props = await edit("add","energy","Oven",source="sensor.oven")
         meters = [p for p in props if p["kind"]=="energy"]
         assert [float(states.get(p["entity"]).state) for p in meters] == [1.5,3]
+        from custom_components.bastet_rooms.energy import credit, period_value
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo("Europe/Lisbon")
+        bucket = {}
+        credit(bucket,datetime(2026,12,31,23,tzinfo=zone),datetime(2027,1,1,1,tzinfo=zone),2)
+        assert bucket["months"] == {"2026-12":1,"2027-01":1}
+        assert period_value(bucket,"day") == period_value(bucket,"year") == 1
+        bucket = {}
+        credit(bucket,datetime(2026,3,29,tzinfo=zone),datetime(2026,3,30,1,tzinfo=zone),24)
+        assert bucket["day"] == 1 and period_value(bucket,"month") == 24
+        totals = snapshot(hass)["rooms"][0]["usage"]
+        assert float(states.get(totals["month"]).state) == 0
+        states.async_set("sensor.meter","1750",{"device_class":"energy","unit_of_measurement":"Wh"})
+        states.async_set("sensor.oven","3.5",{"device_class":"energy","unit_of_measurement":"kWh"})
+        await hass.async_block_till_done()
+        for period in ("day","month","year"):
+            assert float(states.get(meters[0]["usage"][period]).state) == 0.25
+            assert float(states.get(totals[period]).state) == 0.75
+        states.async_set("sensor.oven","0.1",{"device_class":"energy","unit_of_measurement":"kWh"})
+        await hass.async_block_till_done()
+        assert float(states.get(totals["day"]).state) == 0.85
         states.async_set("binary_sensor.pc", "off", {"device_class": "presence"})
         states.async_set("binary_sensor.couch", "on", {"device_class": "occupancy"})
         await edit("rename", "occupancy", "Zona de PC", source="binary_sensor.pc")
@@ -190,8 +224,56 @@ async def main():
         assert pc["entity"] != couch["entity"]
         await edit("remove", couch["key"])
         await link(room, None, "occupancy")
+        states.async_set("remote.xbox_series_x", "on")
+        states.async_set("device_tracker.nintendo_switch", "home")
+        states.async_set("binary_sensor.ps5", "on", {"device_class":"connectivity"})
+        states.async_set("sensor.playstation_5_status", "rest_mode")
+        states.async_set("sensor.xbox_battery", "42", {"unit_of_measurement":"%"})
+        from custom_components.bastet_rooms.mapping import console_sources
+        consoles = console_sources(hass)
+        assert consoles["remote.xbox_series_x"] == "Xbox"
+        assert consoles["binary_sensor.ps5"].startswith("PlayStation")
+        assert consoles["device_tracker.nintendo_switch"] == "Nintendo"
+        assert "sensor.xbox_battery" not in consoles
+        assert "binary_sensor.contact" not in consoles
+        await link(room, "device_tracker.nintendo_switch", "tv")
+        def power_id(key):
+            return registry.async_get_entity_id("switch", DOMAIN, f"{room.entry_id}_control_{key}")
+        assert power_id("tv") is None
+        assert states.is_state("sensor.bastet_tv_sala", "online")
+        states.async_set("device_tracker.nintendo_switch", "not_home")
+        await hass.async_block_till_done()
+        assert states.is_state("sensor.bastet_tv_sala", "offline")
+        await link(room, "sensor.playstation_5_status", "tv")
+        assert states.is_state("sensor.bastet_tv_sala", "standby")
+        await link(room, "remote.xbox_series_x", "tv")
+        assert states.is_state("sensor.bastet_tv_sala", "on")
+        assert states.is_state(power_id("tv"), "on")
         states.async_set("media_player.screen", "playing")
         await link(room, "media_player.screen", "tv")
+        commands = []
+        async def media_command(call):
+            commands.append((call.service, call.data["entity_id"], call.context.id))
+            states.async_set("media_player.screen", "on" if call.service == "turn_on" else "off",
+                             {"supported_features":384})
+        for action in ("turn_on","turn_off"):
+            hass.services.async_register("media_player",action,media_command)
+        states.async_set("media_player.screen","playing",{"supported_features":128})
+        await hass.async_block_till_done()
+        assert not states.is_state(power_id("tv") or "switch.none","on")
+        states.async_set("media_player.screen","playing",{"supported_features":384})
+        await hass.async_block_till_done()
+        control = power_id("tv")
+        assert states.is_state(control,"on")
+        from homeassistant.core import Context
+        for action in ("turn_off","turn_on"):
+            context = Context()
+            await hass.services.async_call("switch",action,{"entity_id":control},blocking=True,context=context)
+            await hass.async_block_till_done()
+            assert commands[-1] == (action,"media_player.screen",context.id)
+            assert states.is_state(control,action.split("_")[1])
+        states.async_set("media_player.screen","playing",{"supported_features":384})
+        await hass.async_block_till_done()
         assert states.is_state("sensor.bastet_tv_sala", "playing")
         states.async_set("media_player.screen", "paused")
         await hass.async_block_till_done()
@@ -250,6 +332,10 @@ async def main():
                         {"key":"window","create":True,"name":"Principal","source":"binary_sensor.contact"}]})
         await hass.async_block_till_done()
         assert not room.options["window"]
+        assert states.is_state(power_id("wall_light"),"on")
+        for key in ("light","switch"):
+            assert states.is_state(power_id(key),"on")
+            assert registry.async_get(power_id(key)).device_id == registry.async_get(TARGET).device_id
         assert states.is_state("binary_sensor.bastet_principal_sala", "on")
         connection.send_error.assert_not_called()
         Path("/tmp/uid").write_text(uid)
@@ -262,10 +348,16 @@ async def main():
         assert states.get("binary_sensor.bastet_principal_sala")
         assert states.get("binary_sensor.bastet_garden_sala")
         assert states.is_state("sensor.bastet_blind_garden_sala", "unavailable")
+        assert states.is_state("cover.bastet_blind_garden_sala", "unavailable")
         assert room.options["instances"]["light"]["switch"] == "switch.wall"
+        states.async_set("switch.wall","off")
+        await hass.async_block_till_done()
+        wall = registry.async_get_entity_id("switch", DOMAIN, f"{room.entry_id}_control_wall_light")
+        assert states.is_state(wall,"off")
         assert room.options["instances"]["window"]["window"] == {
             "direction":"SW","glazing":2.4,"blind":"cover.patio","u_value":1.3}
         assert room.options["instances"]["energy"]["priority"] == "medium"
+        assert room.options["instances"]["door"]["direction"] == "NE"
         assert states.get("sensor.bastet_console_sala")
         from custom_components.bastet_rooms.panel import save_living
         await inspect.unwrap(save_living)(hass, connection, {
@@ -273,8 +365,13 @@ async def main():
                 "window":{"direction":"SW","glazing":2.4,"blind":""}}]})
         await hass.async_block_till_done()
         assert not registry.async_get("sensor.bastet_blind_garden_sala")
+        assert not registry.async_get("cover.bastet_blind_garden_sala")
         assert states.get("binary_sensor.bastet_garden_sala")
         assert room.options["energy"] == ["sensor.meter"]
+        from custom_components.bastet_rooms.energy import ids
+        totals = ids(registry,room,"room")
+        assert float(states.get(totals["month"]).state) == 0.85
+        assert sum(states.get(totals["month"]).attributes["months"].values()) == 0.85
         assert states.is_state(Path("/tmp/sofa_id").read_text(), "unavailable")
         assert states.is_state(TARGET, "unavailable")
         await publish("sensor.other", "22")
@@ -297,6 +394,24 @@ async def main():
             assert states.is_state(child, "open")
             if test_room != second:
                 await entries.async_remove(test_room.entry_id)
+        from datetime import timedelta
+        from homeassistant.util import dt as dt_util
+        states.async_set("sensor.watts","1",{"unit_of_measurement":"kW","device_class":"power"})
+        await link(second,"sensor.watts","power")
+        ledger = hass.data[DOMAIN + "_energy"][second.entry_id]
+        assert ledger.power == 1000
+        ledger.watts["power"] = (dt_util.now() - timedelta(minutes=30),1000)
+        ledger.sample()
+        assert abs(sum(ledger.data["room"]["months"].values()) - 0.5) < 0.001
+        await inspect.unwrap(save_living)(hass, connection, {
+            "id":8, "room":second.entry_id, "changes":[
+                {"key":"power","create":True,"name":"Copy","source":"sensor.watts"}]})
+        await hass.async_block_till_done()
+        ledger = hass.data[DOMAIN + "_energy"][second.entry_id]
+        assert ledger.power == 1000 and len(ledger.included) == 1
+        states.async_set("sensor.watts","unavailable",{"device_class":"power"})
+        await hass.async_block_till_done()
+        assert ledger.power is None and ledger.partial
         connection.send_error.assert_not_called()
         await link(room, None)
         assert states.is_state(TARGET, "unknown")

@@ -1,6 +1,6 @@
 # Bastet Homes
 
-[Release 0.2.8](https://github.com/Tjda/bastet-ha/releases/tag/0.2.8) · [Upgrade notes](#helper-ids-and-upgrades) · [Docker preview](tests/preview/README.md)
+[Release 0.2.9](https://github.com/Tjda/bastet-ha/releases/tag/0.2.9) · [Upgrade notes](#helper-ids-and-upgrades) · [Docker preview](tests/preview/README.md)
 
 Bastet Homes is a local Home Assistant integration that gives each room a stable set of sensors. You can set up your home before you own any devices, then connect physical sensors as you install them.
 
@@ -51,6 +51,18 @@ The sidebar groups rooms by Home Assistant floor, lowest level first. Rooms with
 
 Search ignores capitalization and accents. You can enter words in any order, use the arrow keys to highlight a match, and press Enter to select it. Press Escape to cancel. To replace a source, select another one in the same row. Saving a change briefly reloads that room.
 
+## Overview and configuration
+
+Open an existing room to see **Overview**. Only configured groups appear.
+The top row shows temperature, CO₂, humidity, illuminance and occupancy. Select a
+reading to open its Home Assistant details. Vertical tiles group lights,
+media and blinds together. Use the available power or blind controls on
+each tile. Select the occupancy tile to inspect individual zones. Energy has its own table.
+
+New rooms open in **Configuration**. Switch between views in the header.
+Overview shows saved settings while edits remain in memory. Save before
+returning to the room list or refreshing the browser.
+
 ## Room editor
 
 All six room types use the same editor. All five groups start collapsed. Expand individual groups or use the header menu. Select **Add another** for an additional named row. Use **×** to clear a source. The single **Save** button appears when you make changes. Save before leaving the room.
@@ -58,23 +70,43 @@ All six room types use the same editor. All five groups start collapsed. Expand 
 | Group | What to configure |
 | --- | --- |
 | Ambient | Temperature, humidity, illuminance and CO₂. These labels are fixed. |
-| Structures | Floor area in m², windows, doors and lights. Each light can reference a switch. |
-| Energy | One meter list accepts power (W) and energy (kWh). Give each meter a name and a low, medium or high priority. Priority is metadata. Readings are independent. |
-| Media | TVs, consoles and speakers exposed as `media_player` entities. |
+| Structures | Floor area in m², windows, doors and lights. Each light can also have a separate wall switch. |
+| Energy | Outlets and a separate meter list for power (W) and energy (kWh). Give each meter a name and a low, medium or high priority. Priority is metadata. Readings are independent. |
+| Media | TVs, speakers and consoles. Search by entity name, ID, model or console family. |
 | Movement and occupancy | Separate named occupancy and motion sources, such as PC zone and Sofa zone. |
+
+### Room and meter consumption
+
+Open **Overview → Energy** to see current power in W and consumption in kWh for today, this month and this year. The read-only table shows one row per outlet. Readings are paired by Home Assistant device when unambiguous. Other included meters contribute to the room total without creating separate rows. **Monthly room consumption** shows all twelve months for the selected year. The average includes zero readings and skips missing months. The first month starts when you connect the meter. No earlier readings are imported.
+
+- Use a cumulative energy source for measured consumption. Its first reading sets the baseline. A counter reset starts a new cycle. Use consumption counters only, since bidirectional and rolling totals can decrease.
+- For a power source, Bastet estimates energy using the last valid wattage until the next reading. It skips unavailable intervals and time while Home Assistant is stopped. A kWh counter alone cannot provide live watts.
+- The room counts identical sources once and prefers a kWh counter over a W estimate from the same registered device. Watts still contribute to current demand. For overlapping circuits, clear **Include in room total** on the redundant meter. This affects future totals and leaves the individual meter visible.
+- Midnight follows the Home Assistant time zone. Only today's daily bucket and the calendar month totals are retained by Bastet. Home Assistant Recorder has its own retention policy.
+
+### Game consoles
+
+Connect the console to Home Assistant first. Open **Media**, search for Xbox, Nintendo or PlayStation (PS4 and PS5 also work), choose a source and save. Prefer a media player for playback state. Bastet can also recognize named console remotes, power switches, binary sensors, device trackers and status sensors. If a tracker has a generic name, give it a recognizable name such as **Nintendo Switch** in Home Assistant and reopen the panel.
+
+Network presence reports **Online** or **Offline**. It cannot establish whether a game is running or turn the console on.
+
+### Power controls
+
+Save a light, outlet, wall switch or controllable media source to add a native switch to the room device. Use its toggle in Bastet Homes, on a dashboard or in an automation. For a TV named **Cinema** in **Living Room**, the expected control is `switch.bastet_cinema_living_room`. The existing sensor still provides detailed playback state.
+
+Choose a media player that supports both power commands, a console remote or a power switch. The control follows the actual source state. Sensors and trackers remain read-only. A paired wall switch operates independently of the light. Commands take effect immediately, separate from saving configuration changes.
 
 ### Window and blind example
 
 1. In **Structures**, name a window **Patio** and select its contact sensor. Optionally enter the glazed area in m², U-value in W/(m²·K) and compass direction.
 2. Select **+** beside the window to reveal the blind selector. Choose a `cover` entity and save.
 3. Read the two lines below the fields. The first reports the contact state. The second reports the blind state and its position when supplied. Each has its own communication warning.
-4. **−** hides the selector. To disconnect the blind, clear its selection with **×** and save. This removes its paired helper and leaves the window intact.
-
-Bastet reports state. Use the original entities to control devices. A switch paired with a light is a stored reference. Only paired blinds generate an additional child helper.
+4. In **Overview**, use the open, stop and close buttons supported by the blind. Select its name to open the native Home Assistant cover dialog for position and tilt adjustments where supported. Commands take effect immediately.
+5. **−** hides the selector. To disconnect the blind, clear its selection with **×** and save. This removes the paired sensor and cover control and leaves the window intact.
 
 ### Existing configurations
 
-If you previously configured a standalone blind or switch, expand **Previous standalone links** in **Structures** to review it. Bastet does not guess which window or light it belongs to. The legacy opening picker lets you copy earlier window measurements.
+Previously configured standalone switches appear under **Outlets**. Expand **Previous standalone links** in **Structures** to review older standalone blinds. The legacy opening picker lets you copy earlier window measurements.
 
 ## Helper IDs and upgrades
 
@@ -96,7 +128,7 @@ All six room types share fourteen base properties. Each helper reads one compati
 | Power | `power` | W |
 | Light | `light.*` | On or off |
 | Switch | `switch.*` | On or off |
-| Media | `media_player.*` | On, off, standby, idle, playing, paused or buffering |
+| Media | `media_player.*` or a recognized console status source | On, off, standby, idle, playing, paused, buffering, online or offline |
 | Blind | `cover.*` | Open, closed, opening or closing, with optional position (%) |
 | Motion | `motion` | On or off |
 | Occupancy | `occupancy`, `presence`, `motion` | On or off |

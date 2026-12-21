@@ -7,7 +7,7 @@ from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers import entity_registry as er, floor_registry as fr
 from homeassistant.helpers import selector as sel
 
-from .mapping import compatible, resolve
+from .mapping import compatible, console_sources, resolve
 from .templates import DOMAIN, PROPERTIES, TEMPLATES, VERSION, instance_name, instances
 
 
@@ -111,7 +111,10 @@ class MappingFlow(config_entries.OptionsFlowWithReload):
             if (item.area_id or (device and device.area_id)) == entry.data["area_id"]:
                 if compatible(self.hass, spec, item.entity_id):
                     nearby.append(item.entity_id)
-        selector = sel.EntitySelector({"domain": spec.domain,
+        media = kind == "tv"
+        selector = sel.EntitySelector({**({"include_entities": sorted(
+            set(self.hass.states.async_entity_ids("media_player")) | set(console_sources(self.hass))
+        )} if media else {"domain": spec.domain}),
             **({"device_class": spec.classes} if spec.classes else {}),
             "exclude_entities": excluded})
         field = vol.Optional("source", description={"suggested_value": current[0]}
@@ -148,3 +151,5 @@ class MappingFlow(config_entries.OptionsFlowWithReload):
     async_step_source_playing = async_step_source
     async_step_source_paused = async_step_source
     async_step_source_buffering = async_step_source
+    async_step_source_online = async_step_source
+    async_step_source_offline = async_step_source

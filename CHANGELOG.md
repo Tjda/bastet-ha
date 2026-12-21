@@ -1,3 +1,13 @@
+# 0.2.9
+
+- Open any room in Overview to see temperature, CO₂, humidity, illuminance and occupancy. Select occupancy for zone details.
+- Use vertical Home Assistant tiles for lights, media and blinds. Supported devices also expose native switch and cover controls.
+- Compare outlet readings and room totals for current power, today, this month and this year. Expand monthly consumption and select a year to review all twelve months.
+- Pair outlets and meters by Home Assistant device where unambiguous. Choose which meters count toward the room total.
+- Configure door orientation, find consoles in media searches and check source connectivity without operating devices from Configuration.
+
+**Upgrade note** — Restart Home Assistant after updating. Refresh the browser to load the new panel. Consumption tracking starts with the first reading. Earlier readings are not imported. Energy calculated from power is an estimate.
+
 # 0.2.8
 
 - Use the same editor for living rooms, bedrooms, kitchens, bathrooms, offices and garages.

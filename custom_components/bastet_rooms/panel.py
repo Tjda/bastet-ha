@@ -10,7 +10,8 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.util import slugify
 
-from .mapping import compatible
+from .mapping import compatible, console_sources
+from .energy import ids as usage_ids
 from .templates import DOMAIN, MULTIPLE, PROPERTIES, TEMPLATES, instance_name, instances, paired_blinds
 
 PATH = "bastet-homes"
@@ -28,7 +29,7 @@ async def register(hass):
 async def show_panel(hass):
     await panel_custom.async_register_panel(
         hass, PATH, "bastet-homes-panel", sidebar_title="Bastet Homes",
-        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.8", require_admin=True,
+        sidebar_icon="mdi:home-floor-0", module_url=URL + "?v=0.2.9", require_admin=True,
     )
 
 
@@ -50,15 +51,30 @@ def snapshot(hass):
             "helper_room": slugify(entry.title),
             "openings": entry.data.get("openings", []),
             "floor_area": entry.data.get("floor_area"),
+            "usage": usage_ids(registry, entry, "room"),
             "properties": [{
                 "key": key, "kind": kind, "name": instance_name(entry, key),
+                "source_device": getattr(registry.async_get(entry.options[key][0]), "device_id", None)
+                if kind in ("switch", "energy", "power") and entry.options.get(key) else None,
                 "platform": PROPERTIES[kind].platform,
+                "direction": entry.options.get("instances", {}).get(key, {}).get("direction", ""),
                 "window": entry.options.get("instances", {}).get(key, {}).get("window"),
                 "blind_entity": registry.async_get_entity_id(
                     "sensor", DOMAIN, f"{entry.entry_id}_blind_{key}"
                 ) if kind == "window" else None,
+                "cover_control": registry.async_get_entity_id(
+                    "cover", DOMAIN, f"{entry.entry_id}_{'blind_' if kind == 'window' else ''}{key}"
+                ) if kind in ("window", "blind") else None,
                 "priority": entry.options.get("instances", {}).get(key, {}).get("priority", "low"),
+                "include": entry.options.get("instances", {}).get(key, {}).get("include", True),
+                "usage": usage_ids(registry, entry, key) if kind in ("energy", "power") else None,
                 "switch": entry.options.get("instances", {}).get(key, {}).get("switch", ""),
+                "control": registry.async_get_entity_id(
+                    "switch", DOMAIN, f"{entry.entry_id}_control_{key}"
+                ) if kind in ("light", "switch", "tv") else None,
+                "wall_control": registry.async_get_entity_id(
+                    "switch", DOMAIN, f"{entry.entry_id}_control_wall_{key}"
+                ) if kind == "light" else None,
                 "multiple": kind in MULTIPLE, "domain": PROPERTIES[kind].domain,
                 "classes": PROPERTIES[kind].classes,
                 "source": next(iter(entry.options.get(key, [])), ""),
@@ -67,7 +83,7 @@ def snapshot(hass):
                 ),
             } for key, kind in instances(entry).items()],
         })
-    return {"rooms": rooms, "excluded": [
+    return {"rooms": rooms, "consoles": console_sources(hass), "excluded": [
         item.entity_id for item in registry.entities.values() if item.platform == DOMAIN
     ]}
 
@@ -79,10 +95,11 @@ async def list_rooms(hass, connection, msg):
     connection.send_result(msg["id"], snapshot(hass))
 
 
+DIRECTION = vol.In(("", "N", "NE", "E", "SE", "S", "SW", "W", "NW"))
 WINDOW = vol.Schema({
     vol.Optional("blind"): str,
     vol.Optional("u_value"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
-    vol.Required("direction"): vol.In(("", "N", "NE", "E", "SE", "S", "SW", "W", "NW")),
+    vol.Required("direction"): DIRECTION,
     vol.Required("glazing"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
 })
 
@@ -154,6 +171,7 @@ async def map_source(hass, connection, msg):
     vol.Required("action"): vol.In(("add", "rename", "remove")),
     vol.Optional("name"): vol.All(str, vol.Length(max=80)),
     vol.Optional("source"): vol.All(str, vol.Length(min=1)),
+    vol.Optional("direction"): DIRECTION,
     vol.Optional("window"): WINDOW,
     vol.Optional("priority"): vol.In(("low", "medium", "high")),
 })
@@ -198,6 +216,11 @@ async def edit_instance(hass, connection, msg):
                 connection.send_error(msg["id"], "invalid_property", "Invalid meter")
                 return
             item["priority"] = msg["priority"]
+        if "direction" in msg:
+            if kind != "door":
+                connection.send_error(msg["id"], "invalid_property", "Invalid door direction")
+                return
+            item["direction"] = msg["direction"]
         if "window" in msg:
             blind = msg["window"].get("blind")
             if (blind and blind != item.get("window", {}).get("blind")
@@ -227,8 +250,10 @@ async def edit_instance(hass, connection, msg):
     vol.Required("changes"): [{
         vol.Required("key"): str,
         vol.Optional("create"): bool,
+        vol.Optional("include"): bool,
         vol.Optional("source"): str,
         vol.Optional("name"): vol.All(str, vol.Length(max=80)),
+        vol.Optional("direction"): DIRECTION,
         vol.Optional("window"): WINDOW,
         vol.Optional("priority"): vol.In(("low", "medium", "high")),
         vol.Optional("switch"): str,
@@ -275,6 +300,16 @@ async def save_living(hass, connection, msg):
             connection.send_error(msg["id"], "invalid_name", "Missing name")
             return
         item["name"] = name
+        if "include" in change:
+            if kind not in ("energy", "power"):
+                connection.send_error(msg["id"], "invalid_property", "Invalid meter")
+                return
+            item["include"] = change["include"]
+        if "direction" in change:
+            if kind != "door":
+                connection.send_error(msg["id"], "invalid_property", "Invalid door direction")
+                return
+            item["direction"] = change["direction"]
         if "window" in change:
             window = change["window"]
             blind = window.get("blind")

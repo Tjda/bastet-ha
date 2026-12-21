@@ -1,3 +1,7 @@
+preview_outlets:
+logger:
+  logs:
+    custom_components.preview_outlets: info
 homeassistant:
   name: Bastet Preview
   country: PT
@@ -14,15 +18,51 @@ config:
 api:
 lovelace:
 system_health:
+input_number:
+  preview_blind_position:
+    name: Posição da persiana
+    min: 0
+    max: 100
+    step: 1
+script:
+  preview_move_blind:
+    mode: restart
+    sequence:
+      - repeat:
+          while: "{{ states('input_number.preview_blind_position') | int(0) != target_position | int }}"
+          sequence:
+            - delay:
+                milliseconds: 300
+            - action: input_number.set_value
+              target: {entity_id: input_number.preview_blind_position}
+              data:
+                value: >
+                  {% set current = states('input_number.preview_blind_position') | int(0) %}
+                  {% set goal = target_position | int %}
+                  {{ [current + 5, goal] | min if current < goal else [current - 5, goal] | max }}
 input_boolean:
+  preview_socket_1:
+    initial: true
+  preview_socket_2:
+    initial: true
+  preview_socket_3:
+    initial: false
+  preview_socket_4:
+    initial: true
+  preview_socket_5:
+    initial: true
+  preview_xbox:
+    name: Xbox
+  preview_nintendo:
+    name: Nintendo
+  preview_ps5:
+    name: PS5
   preview_window:
     name: Janela da varanda
   preview_sofa:
     name: Sofá
   preview_light:
     name: Luz principal
-  preview_blind:
-    name: Persiana da varanda
   preview_switch:
     name: Interruptor de parede
   preview_door:
@@ -31,8 +71,35 @@ input_boolean:
     name: Movimento
   preview_tv:
     name: Televisão
+  preview_outlet:
+    name: Tomada
 template:
   - sensor:
+      - name: Preview socket 1
+        unique_id: preview_meter_1
+        device_class: power
+        unit_of_measurement: W
+        state: "{{ 72 if is_state('input_boolean.preview_socket_1', 'on') else 0 }}"
+      - name: Preview socket 2
+        unique_id: preview_meter_2
+        device_class: power
+        unit_of_measurement: W
+        state: "{{ 126 if is_state('input_boolean.preview_socket_2', 'on') else 0 }}"
+      - name: Preview socket 3
+        unique_id: preview_meter_3
+        device_class: power
+        unit_of_measurement: W
+        state: "{{ 90 if is_state('input_boolean.preview_socket_3', 'on') else 0 }}"
+      - name: Preview socket 4
+        unique_id: preview_meter_4
+        device_class: power
+        unit_of_measurement: W
+        state: "{{ 12 if is_state('input_boolean.preview_socket_4', 'on') else 0 }}"
+      - name: Preview socket 5
+        unique_id: preview_meter_5
+        device_class: power
+        unit_of_measurement: W
+        state: "{{ 8 if is_state('input_boolean.preview_socket_5', 'on') else 0 }}"
       - name: Temperatura sala
         device_class: temperature
         unit_of_measurement: °C
@@ -58,6 +125,15 @@ template:
         unit_of_measurement: W
         state: "85"
     binary_sensor:
+      - name: Xbox Series X
+        device_class: power
+        state: "{{ is_state('input_boolean.preview_xbox', 'on') }}"
+      - name: Nintendo Switch
+        device_class: connectivity
+        state: "{{ is_state('input_boolean.preview_nintendo', 'on') }}"
+      - name: PlayStation 5
+        device_class: power
+        state: "{{ is_state('input_boolean.preview_ps5', 'on') }}"
       - name: Varanda
         device_class: window
         state: "{{ is_state('input_boolean.preview_window', 'on') }}"
@@ -80,6 +156,59 @@ template:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.preview_light}
     switch:
+      - name: Preview socket 1
+        unique_id: preview_outlet_1
+        state: "{{ is_state('input_boolean.preview_socket_1', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_socket_1}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_socket_1}
+      - name: Preview socket 2
+        unique_id: preview_outlet_2
+        state: "{{ is_state('input_boolean.preview_socket_2', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_socket_2}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_socket_2}
+      - name: Preview socket 3
+        unique_id: preview_outlet_3
+        state: "{{ is_state('input_boolean.preview_socket_3', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_socket_3}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_socket_3}
+      - name: Preview socket 4
+        unique_id: preview_outlet_4
+        state: "{{ is_state('input_boolean.preview_socket_4', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_socket_4}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_socket_4}
+      - name: Preview socket 5
+        unique_id: preview_outlet_5
+        state: "{{ is_state('input_boolean.preview_socket_5', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_socket_5}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_socket_5}
+      - name: Tomada de teste
+        state: "{{ is_state('input_boolean.preview_outlet', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.preview_outlet}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.preview_outlet}
       - name: Parede
         state: "{{ is_state('input_boolean.preview_switch', 'on') }}"
         turn_on:
@@ -91,14 +220,37 @@ template:
     cover:
       - name: Persiana varanda
         device_class: blind
-        state: "{{ is_state('input_boolean.preview_blind', 'on') }}"
+        position: "{{ states('input_number.preview_blind_position') | int(0) }}"
         open_cover:
-          action: input_boolean.turn_on
-          target: {entity_id: input_boolean.preview_blind}
+          action: script.turn_on
+          target: {entity_id: script.preview_move_blind}
+          data:
+            variables: {target_position: 100}
         close_cover:
-          action: input_boolean.turn_off
-          target: {entity_id: input_boolean.preview_blind}
+          action: script.turn_on
+          target: {entity_id: script.preview_move_blind}
+          data:
+            variables: {target_position: 0}
+        stop_cover:
+          action: script.turn_off
+          target: {entity_id: script.preview_move_blind}
+        set_cover_position:
+          action: input_number.set_value
+          target: {entity_id: input_number.preview_blind_position}
+          data:
+            value: "{{ position }}"
 media_player:
+  - platform: universal
+    name: Xbox Series X
+    attributes:
+      state: input_boolean.preview_xbox
+    commands:
+      turn_on:
+        action: input_boolean.turn_on
+        target: {entity_id: input_boolean.preview_xbox}
+      turn_off:
+        action: input_boolean.turn_off
+        target: {entity_id: input_boolean.preview_xbox}
   - platform: universal
     name: TV Sala
     attributes:

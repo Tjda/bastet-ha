@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Energia · Pré-visualização</title>
+<style>body{margin:0;background:#f3f5f8;--primary-background-color:#f3f5f8;--card-background-color:#fff;--primary-text-color:#172432;--secondary-text-color:#627080;--primary-color:#008ac8;--divider-color:#e4e9ef;--secondary-background-color:#f2f5f8;font-family:Arial}</style>
+<bastet-homes-panel></bastet-homes-panel>
+<script src="../custom_components/bastet_rooms/panel.js"></script>
+<script>
+const panel=document.querySelector("bastet-homes-panel"),states={},entities={},properties=[];
+const room={id:"1",name:"Sala",properties};
+function readings(id,values){
+  const usage={};
+  ["now","day","month","year"].forEach((key,i)=>{
+    usage[key]=id+"_"+key;
+    states[usage[key]]={state:String(values[i]),attributes:{}};
+  });
+  const past=[41,37,35,29,25,24,30,31,26,32,42];
+  const months=states[usage.month].attributes.months={};
+  let left=Math.round((values[3]-values[2])*100);
+  for(let i=1;i<=12;i++){
+    const suffix=String(i).padStart(2,"0");
+    const amount=i===11?left:Math.round((past[i-1]||0)*(values[3]-values[2])/352*100);
+    left-=amount;
+    months["2026-"+suffix]=i===12?values[2]:amount/100;
+    months["2025-"+suffix]=Math.round(values[3]*(0.06+i%4/100)*100)/100;
+  }
+  return usage;
+}
+for(const [id,name,on,...values] of [
+  ["tv","Tomada dos media",true,72,0.36,9.52,110.72],
+  ["pc","Tomada da secretária",true,126,0.84,18.42,213.6],
+  ["console","Tomada da consola",false,0,0.12,3.8,46.25],
+  ["router","Tomada do router",true,12,0.22,5.14,64.22],
+  ["lamp","Tomada do candeeiro",true,8,0.04,1.2,14.4]
+]){
+  const source="switch."+id,control="switch.bastet_"+id;
+  states[control]={state:on?"on":"off",attributes:{source_entity:source,room_id:"1"}};
+  entities[source]=entities["sensor."+id]={device_id:id};
+  properties.push({kind:"switch",source,control,name});
+  const usage=readings(id,values);
+  properties.push({kind:"power",name,source:"sensor."+id,entity:usage.now,usage});
+}
+room.usage=readings("room",[218,1.58,38.08,449.19]);
+const totals=states[room.usage.month].attributes.months;
+for(const month of Object.keys(totals)){
+  totals[month]=properties.filter(p=>p.usage).reduce((sum,p)=>sum+states[p.usage.month].attributes.months[month],0);
+}
+panel.h={language:"pt-PT",states,entities,formatEntityState:s=>s.state+" W"};
+Object.assign(panel,{data:{rooms:[room]},locale:"pt",selected:"1",mode:"overview",folded:new Set()});
+panel.root.innerHTML='<style>'+style+'</style><main style="max-width:none;padding:20px"><div id="view"></div></main>';
+if(location.hash==="#mobile") panel.style.width="390px";
+panel.overview(panel.root.querySelector("#view"),room);
+panel.root.querySelector(".highlights").remove();
+for(const icon of panel.root.querySelectorAll("ha-icon")){
+  const paths={"mdi:power-socket-eu":"M12 2a10 10 0 1 0 .01 0M8 12h1m6 0h1M12 3v2m0 14v2","mdi:flash":"M13 2 4 14h7l-1 8 10-13h-8z","mdi:chevron-down":"M6 9l6 6 6-6"};
+  icon.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[icon.getAttribute("icon")]+'"/></svg>';
+}
+</script>

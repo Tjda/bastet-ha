@@ -10,6 +10,7 @@ services:
     volumes:
       - config:/config
       - ./configuration.yaml:/config/configuration.yaml:ro
+      - ./preview_outlets:/config/custom_components/preview_outlets:ro
       - ../../custom_components/bastet_rooms:/config/custom_components/bastet_rooms:ro
 volumes:
   config:

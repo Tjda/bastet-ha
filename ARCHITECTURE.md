@@ -1,4 +1,4 @@
-# Bastet Homes 0.2.8
+# Bastet Homes 0.2.9
 One panel entry registers the admin sidebar. Each enrolled native area has a separate entry. The local WebSocket handlers validate admin access and sources. The panel submits room creation through an import flow. The area ID prevents duplicate enrollment.
 The immutable entry ID identifies the device. Entity unique IDs append a stable
 property key. The entity registry tracks public IDs separately from unique IDs.
@@ -30,6 +30,25 @@ before changing semantics. Use HA's entity registry to disable properties.
 - The unique ID is `<entry_id>_<key>`. Public IDs use `<platform>.bastet_<name>_<room>` and paired covers use `sensor.bastet_blind_<name>_<room>`. The room slug comes from the entry title. During setup, `_sync_named_ids` recognizes generated names and resolves collisions before platform setup. Preserve manual IDs and test renames across restarts.
 
 ## Data path
+
+`energy.py` maintains one ledger per room through the Home Assistant Store API.
+It keys monthly totals and the current day by stable meter key and records a
+separate room series. Cumulative meter baselines survive restarts. Power samples
+stay in memory. Intervals spanning midnight are apportioned by elapsed seconds
+in the configured time zone. The monthly sensor exposes a `months` attribute
+indexed by YYYY-MM. Removing a room deletes its ledger.
+
+The cover platform adds a native cover alongside each mapped blind sensor.
+The panel uses the registered `cover_control` ID. The cover mirrors the source
+position and supported movement and tilt features and delegates commands with
+the caller's context. Unlinking removes the corresponding control.
+
+The switch platform adds power controls alongside the existing observation entities.
+Control unique IDs use the room entry ID and a stable control key. The panel
+receives registered IDs in `control` and `wall_control`. Commands forward the
+caller context to the configured source. The switch mirrors state changes
+without optimistic updates. The media player must advertise both power flags.
+Network trackers and status sensors remain read-only.
 Validate selectors again on submit and reject all Bastet sources. External
 templates can hide indirect dependencies that HA cannot inspect. Only map
 independent providers. Subscribe before reading current state. Options reload

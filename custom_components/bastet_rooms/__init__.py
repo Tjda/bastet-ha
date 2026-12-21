@@ -5,8 +5,9 @@ from homeassistant.util import slugify
 
 from .templates import DOMAIN, PROPERTIES, VERSION, paired_blinds
 from .panel import register, show_panel, hide_panel
+from .energy import storage
 
-PLATFORMS = ("sensor", "binary_sensor")
+PLATFORMS = ("sensor", "binary_sensor", "switch", "cover")
 
 
 def _sync_named_ids(hass, entry):
@@ -14,20 +15,29 @@ def _sync_named_ids(hass, entry):
     registry = er.async_get(hass)
     room = slugify(entry.title)
     named = {**entry.options.get("instances", {}), **paired_blinds(entry.options)}
-    for key, item in named.items():
+    for key, item in list(named.items()):
+        if item["kind"] in ("light", "switch", "tv"):
+            named[f"control_{key}"] = {**item, "control": True}
+        if item.get("switch"):
+            named[f"control_wall_{key}"] = {**item, "control": True, "wall": True}
+    targets = [(key, item, "switch" if item.get("control") else PROPERTIES[item["kind"]].platform)
+               for key, item in named.items()]
+    targets.extend((key, item, "cover") for key, item in named.items() if item["kind"] == "blind")
+    for key, item, platform in targets:
         kind = item["kind"]
-        platform = PROPERTIES[kind].platform
         current = registry.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}")
         if not current:
             continue
         prefix = f"{platform}.bastet_"
         if "cover" in item:
             prefix += "blind_"
+        if item.get("wall"):
+            prefix += "wall_"
         desired = f"{prefix}{slugify(item['name']) or kind}_{room}"
         if current == desired:
             continue
         original = registry.async_get(current).original_name or ""
-        previous = slugify(original.partition(" · ")[2] if "cover" in item else original)
+        previous = slugify(original.partition(" · ")[2] if "cover" in item or item.get("control") else original)
         generated = {f"{prefix}{previous}_{room}", f"{prefix}{room}_{kind}_{previous}"}
         if key == kind:
             generated.update((f"{prefix}{kind}_{room}", f"{prefix}{room}_{kind}"))
@@ -73,7 +83,19 @@ async def async_unload_entry(hass, entry):
     if entry.data.get("panel"):
         hide_panel(hass)
         return True
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    ledger = hass.data.get(DOMAIN + "_energy", {}).pop(entry.entry_id, None)
+    if ledger:
+        ledger.entities.clear()
+        ledger.sample()
+        await ledger.store.async_save(ledger.data)
+    return True
+
+
+async def async_remove_entry(hass, entry):
+    if not entry.data.get("panel"):
+        await storage(hass, entry).async_remove()
 
 
 async def async_migrate_entry(hass, entry):
